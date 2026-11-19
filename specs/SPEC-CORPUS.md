@@ -407,11 +407,15 @@ scrubbed to Isildur's identity (`benign_v4.db`). Known defects:
 | 6 | Address presence on kernel file and process events is a perfect label (499,084 of 499,084 addressed `ebpf_file` and 16,841 of 16,841 addressed `ebpf_process` events malicious in `exp_30d_heavy_v4`, per CLAUDE.md; no provenance note) | composer | SPEC-ENV ENV-R-060 |
 | 7 | Window-based labeling misattributes kernel and address-less log events in both directions | labeler | `KERNEL_LABEL_AUDIT_20261107.md`; D12 |
 | 8 | `syslog` channel separable by surface format; benign corpus thin (27.7 h kernel span, 325 benign `syslog` lines and no benign `journal` event in the 30-day stream) | build, composer | `BENIGN_COMPOSITION_AUDIT_20261108.md`; D16, D17 |
+| 9 | Log-line text separates the classes: the composer re-times the `timestamp` column but not the time inside `raw_line`, so in-line month (`auth_log` `Dec`/`Mar`, `syslog` `May`/`Mar`), year, and timezone (`web_access` 2012-13 `-0500`/2026 `+0000`) are perfect labels; attacker addresses share the lab prefix `192.168.2.` (0 of 497,808 benign log lines, 22,615 of 37,640 malicious); benign `auth_log` holds no failed login (0 of 3,614, against 6,060 of 6,424 malicious), counts in `exp_30d_heavy_v4` | composer, build, collection | `TEXT_CUE_AUDIT_20261119.md`; D3, D17 |
 
 Log-only supervised results are unaffected by defects 1 to 6; defect 7 reaches the
 log channels marginally (5 of 350 Log4Shell `web_access` requests labeled benign,
 1.43%, in `campaigns_v2.db`) and through `syslog` and `journal` lines labeled on
-the window alone.
+the window alone. Defect 9 reaches the log channels directly: any learner that
+reads `raw_line` can separate the classes on date tokens or address prefix alone,
+and the failed-login asymmetry makes the log-only detection problem easier than
+deployment by construction.
 
 ## 16. Security Considerations
 
