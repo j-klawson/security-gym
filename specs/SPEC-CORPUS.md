@@ -316,7 +316,7 @@ Legacy behavior (informative): a Poisson attack schedule (`campaigns_per_day`)
 with an ATT&CK-weighted type mix, benign sources cycled from each source's
 earliest timestamp (`_cycle_source`, `data/composer.py:257-295`), kernel events
 downsampled by a hash keyed on the source timestamp before cycling (the v4
-streams record a 24.2% eBPF downsampling parameter, per CLAUDE.md), and attack sessions transplanted with intra-session timing preserved.
+streams record a 24.2% eBPF downsampling parameter, per AGENTS.md), and attack sessions transplanted with intra-session timing preserved.
 `composition_meta` records input paths but no digests (`data/composer.py:708-716`).
 
 ## 12. Event Schema
@@ -404,7 +404,7 @@ scrubbed to Isildur's identity (`benign_v4.db`). Known defects:
 | 3 | Three hosts stacked and cycled reproduce no single host's distribution | build, composer | D3 |
 | 4 | Byte-reversed IPv4 on `connect` (collector fixed 2026-08-28; shipped data unfixed) | collector | `EBPF_IP_BYTE_ORDER_20260828.md` |
 | 5 | `accept` carries no peer address | collector | `server/ebpf_collector.py:160-171` |
-| 6 | Address presence on kernel file and process events is a perfect label (499,084 of 499,084 addressed `ebpf_file` and 16,841 of 16,841 addressed `ebpf_process` events malicious in `exp_30d_heavy_v4`, per CLAUDE.md; no provenance note) | composer | SPEC-ENV ENV-R-060 |
+| 6 | Address presence on kernel file and process events is a perfect label (499,084 of 499,084 addressed `ebpf_file` and 16,841 of 16,841 addressed `ebpf_process` events malicious in `exp_30d_heavy_v4`, per AGENTS.md; no provenance note) | composer | SPEC-ENV ENV-R-060 |
 | 7 | Window-based labeling misattributes kernel and address-less log events in both directions | labeler | `KERNEL_LABEL_AUDIT_20261107.md`; D12 |
 | 8 | `syslog` channel separable by surface format; benign corpus thin (27.7 h kernel span, 325 benign `syslog` lines and no benign `journal` event in the 30-day stream) | build, composer | `BENIGN_COMPOSITION_AUDIT_20261108.md`; D16, D17 |
 | 9 | Log-line text separates the classes: the composer re-times the `timestamp` column but not the time inside `raw_line`, so in-line month (`auth_log` `Dec`/`Mar`, `syslog` `May`/`Mar`), year, and timezone (`web_access` 2012-13 `-0500`/2026 `+0000`) are perfect labels; attacker addresses share the lab prefix `192.168.2.` (0 of 497,808 benign log lines, 22,615 of 37,640 malicious); benign `auth_log` holds no failed login (0 of 3,614, against 6,060 of 6,424 malicious), counts in `exp_30d_heavy_v4` | composer, build, collection | `TEXT_CUE_AUDIT_20261119.md`; D3, D17 |
@@ -438,7 +438,7 @@ every benchmark built on the corpus.
   schema (column comment or companion table).
 - **OI-CORPUS-2.** The legacy counts in Section 15 and in the decision records were
   measured on specific databases (stated with each figure); several, including
-  defect 6, rest on CLAUDE.md without a provenance note. Re-verify against the
+  defect 6, rest on AGENTS.md without a provenance note. Re-verify against the
   exact databases cited by any publication.
 - **OI-CORPUS-3.** Whether the kernel's audit login-session identifier is available
   on the reference target kernel; if so it gives a kernel-native, inherited

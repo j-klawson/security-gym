@@ -460,7 +460,7 @@ target      Discrete(N+1)    present iff target_slate_size N > 0
   `include_risk_reward=False`. Documentation MUST state these defaults.
   Conformance: met as of 2026-11-09 (the docstrings at `log_stream_env.py:144` and
   `log_stream_env_hybrid.py:78`, the comments at `log_stream_env.py:47` and
-  `:216-223`, and the project CLAUDE.md previously described both channels as
+  `:216-223`, and the project AGENTS.md previously described both channels as
   opt-in).
 
 ## 12. Security and Integrity Considerations

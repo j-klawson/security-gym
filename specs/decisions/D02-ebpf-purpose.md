@@ -14,7 +14,7 @@ related: [D1, D3, D12]
 
 The specification must commit to a purpose for the kernel channels, because the known defects are tolerable for some purposes and fatal for others. eBPF is 97.51% of `exp_30d_heavy_v4` events and `ebpf_file` alone is 90.77% (`data/provenance/BENIGN_COMPOSITION_AUDIT_20261108.md` Section 3: 20,975,760 and 19,525,522 of 21,511,208). As-built, the kernel channels carry the address-presence artifact (defect 6), cross-host PID collision (defect 2), byte-reversed `connect` addresses (defect 4), address-less `accept` events (defect 5), and window-inheritance labeling (defect 7).
 
-**Exp 13 figure conflict (unresolved).** CLAUDE.md, TODO.md, and earlier spec text cite Exp 13 as a 60% MAE reduction with Cohen's d = 2.577. That figure is under review by the author; the code cannot settle it, and no document cites it as current until the author confirms (README OI-INDEX-4).
+**Exp 13 figure conflict (unresolved).** AGENTS.md, TODO.md, and earlier spec text cite Exp 13 as a 60% MAE reduction with Cohen's d = 2.577. That figure is under review by the author; the code cannot settle it, and no document cites it as current until the author confirms (README OI-INDEX-4).
 
 ## Options
 
@@ -38,4 +38,4 @@ The analysis recommended Purpose 1 as the headline role, gated on (a) per-host P
 
 ## Open sub-items
 
-- Which Exp 13 figure the project cites (affects README, CLAUDE.md, TODO.md, and SPEC-BENCH 8).
+- Which Exp 13 figure the project cites (affects README, AGENTS.md, TODO.md, and SPEC-BENCH 8).

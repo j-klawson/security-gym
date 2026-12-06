@@ -461,6 +461,8 @@ Feedback at the RLC 2026 Continual RL workshop (Montreal, 2026-08-15) placed two
 
 **The benchmark is a detection benchmark.** The baselines table reports per-event classification metrics; no learning agent has been scored on control, no control metrics (containment, time to containment, collateral, recovery) exist, and no evaluation protocol is pinned in the repository.
 
+**Evaluation guardrails (2026-12-06).** Five guardrails from Arp et al. (USENIX Security 2022) now bind the protocol (`specs/SPEC-BENCH.md` Section 9, BENCH-R-070 to BENCH-R-074): no one-class construction and per-source reporting, base-rate-aware metrics, a same-basis non-learning baseline, no in-stream calibration or non-causal normalization, and an explicit non-adaptive threat model. The existing rlsecd threshold protocol does not meet BENCH-R-073 (OI-BENCH-6); items in TODO.md.
+
 **Ordering.** The target-binding decision comes first, since the reward-effect coupling, the `unblock` default, and the choice of control metrics all follow from it. Phase 11 (`report` action, `Discrete(6)` to `Discrete(7)`) either lands before the action space is frozen or is explicitly deferred. The defense-state observability question (TODO.md, 2026-08-15) is promoted from open design question to blocker, as it determines what a control agent can condition on. Phase 14 (eBPF benign-data validity) remains blocked independently and continues to gate eBPF-channel claims.
 
 ## Phase 12 — Analysis & Publication (Future)
