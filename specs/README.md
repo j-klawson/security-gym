@@ -157,7 +157,7 @@ the logs and kernel events); live honeypot ingestion; network-layer capture
 - **OI-INDEX-3.** Confirm that NetFlow (ROADMAP Phase 8) and LSM enforcement
   (Phase 13b) are outside this specification version, or add a bounded
   future-scope note.
-- **OI-INDEX-4.** The Exp 13 figure cited in CLAUDE.md, TODO.md, and ROADMAP.md
+- **OI-INDEX-4.** The Exp 13 figure cited in AGENTS.md, TODO.md, and ROADMAP.md
   (a 60% MAE reduction, Cohen's d = 2.577) is under review by the author. No
   document in this set cites it as current until the author confirms (D2).
 

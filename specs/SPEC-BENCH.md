@@ -9,7 +9,7 @@ scope:
   - examples/
   - benchmarks/          # planned: protocol files, runner, analyzer
 depends_on: [SPEC-ENV, SPEC-CORPUS]
-decisions: [D2, D5, D9, D10, D11, D13, D15]
+decisions: [D1, D2, D3, D5, D9, D10, D11, D13, D15]
 ---
 
 # SPEC-BENCH: Control Benchmark
@@ -180,14 +180,68 @@ evaluation harness, never by the agent:
   CORPUS-R-130) on every stream it reports on and refuses to report on a stream
   that fails it, unless the failure is named in the report.
 
-## 9. Required Experiments
+## 9. Evaluation Guardrails
+
+Each guardrail cites a pitfall of Arp et al. (2022), written "Arp P*n*" to keep
+it distinct from the design principles P1 to P6 of [README.md](README.md).
+Guardrails bind every result produced under this protocol and every learned
+result reported beside it.
+
+- **BENCH-R-070** (MUST NOT). Source confounds (Arp P1, P4). No construction
+  step (address stamping, session assignment, enrichment, format rewriting) is
+  applied to one class only. Arp et al.'s Android classifier learned the app store
+  rather than the malware; the v4.1 corpus repeats the flaw, since attacker
+  addresses appear only on attack eBPF (D3, defect 6) and sessions were fabricated
+  only for attack eBPF (D1). Every result is reported per source (each log and
+  kernel channel) beside the pooled figure. Touches principle P5, D1, D3,
+  CORPUS-R-130, BENCH-R-052.
+- **BENCH-R-071** (MUST). Base rate (Arp P8). Every detection figure states the
+  stream base rate (`exp_30d_heavy_v4`: 2.83%, 609,520 of 21,511,208) and the base
+  rate of any subset it was computed on, and reports MCC and false positives
+  against the negative base rate beside precision, recall, and F1. The per-event
+  F1 of 0.999 reported at RLC 2026 was computed on the 6.50% gate-passing subset,
+  whose malicious share is 38.4% (13.6 times enriched; TODO.md, D1). Touches
+  BENCH-R-021, BENCH-R-025.
+- **BENCH-R-072** (MUST). Non-learning baseline (Arp P6; reviewer item C9). Every
+  learned result is accompanied by a non-learning rule measured on the same
+  basis (streams, configuration, metrics, seeds): at minimum a Tukey boxplot
+  (Q1 − 1.5 IQR, Q3 + 1.5 IQR) or a fixed threshold over event counts per window,
+  calibrated under BENCH-R-073. Touches BENCH-R-040, BENCH-R-041, D10.
+- **BENCH-R-073** (MUST). Snooping in a stream (Arp P3, P5). Normalization
+  statistics are computed online from past events only. No detection threshold,
+  rule constant, or hyperparameter is calibrated on the stream being scored.
+  Touches BENCH-R-033, BENCH-R-034, principle P3.
+  Conformance: not met (checked 2026-12-06 against rlsecd `d0cb965`; not fixed).
+  (a) rlsecd's default `detection_threshold` 0.55 was chosen by an in-sample
+  sweep on the 7-day and 30-day streams (rlsecd `TODO.md:49-50`, commit
+  `16423ca`) and is used to score those streams (`experiments/experiment15.py:412`).
+  (b) rlsecd Exp 14 locks the F1-maximizing threshold on a chronological prefix
+  of each seed's session trajectory and scores the suffix
+  (`experiments/experiment14.py:101-111`; 0.60 ± 0.01): the scored events are
+  later and disjoint, but calibration is on the same stream, and the same
+  analysis also reports suffix metrics at the in-sample 0.55, which saw the
+  suffix. (c) The security-gym heuristics use fixed constants
+  (`examples/threshold_agent.py` t = 5, w = 300 s; `examples/keyword_agent.py`
+  2.0 and 5.0); how they were chosen is not recorded, so conformance is unknown.
+  (d) rlsecd normalizes with alberta-framework's `EMANormalizer`, which is online
+  and label-blind but updates its statistics with the current observation before
+  normalizing it (`core/normalizers.py:218-252`), so it uses past events plus the
+  current event's own features. See OI-BENCH-6.
+- **BENCH-R-074** (MUST). Threat model (Arp P10). Every report states that the
+  attacker is trace-driven and non-adaptive: recorded attacks replay unchanged,
+  blocking suppresses an attacker's later events but never changes its tactics,
+  and no adversarial evaluation is performed, so no result supports a claim of
+  robustness to an adaptive adversary. Touches D15, README.md Section 4
+  (non-goals).
+
+## 10. Required Experiments
 
 - **BENCH-R-060** (MUST). The first experiment on the corrected corpus repeats
   Exp 13 under honest (attack-agnostic, host-ambient) delivery; survival or
   collapse of the effect is reported either way (D2). Whether the earlier Exp 13
   figure is cited at all is open (README.md OI-INDEX-4).
 
-## 10. Security and Integrity Considerations
+## 11. Security and Integrity Considerations
 
 A benchmark score is only as valid as the label-blindness of the observation and
 the alignment of the reward. BENCH-R-003 and BENCH-R-052 exist because both have
@@ -196,7 +250,7 @@ event, and observation channels that carry construction artifacts correlated wit
 the label. Agents that read `info` during evaluation are disqualified until D8 is
 decided, and thereafter by rule.
 
-## 11. Open Issues
+## 12. Open Issues
 
 - **OI-BENCH-1.** The published default configuration (BENCH-R-011). The
   baselines are regenerated under whatever is fixed here.
@@ -208,13 +262,23 @@ decided, and thereafter by rule.
   within-cell standard deviation (BENCH-R-037).
 - **OI-BENCH-5.** Whether to build an `inspect_ai` adapter (Appendix A.3), and if
   so where it sits relative to ROADMAP Phase 15.
+- **OI-BENCH-6.** Whether a calibration prefix of the scored stream, excluded
+  from scoring, satisfies BENCH-R-073 or calibration must use a separate stream;
+  whether "past events only" admits the current event's own features in
+  normalization; and the standing of results scored at the in-sample threshold
+  0.55.
 
-## 12. References
+## 13. References
 
 - [README.md](README.md), [SPEC-ENV.md](SPEC-ENV.md),
   [SPEC-CORPUS.md](SPEC-CORPUS.md).
-- Decision records D2, D5, D9, D10, D11, D13, D15 in
+- Decision records D1, D2, D3, D5, D9, D10, D11, D13, D15 in
   [decisions/](decisions/README.md).
+- Arp, D., Quiring, E., Pendlebury, F., Warnecke, A., Pierazzi, F.,
+  Wressnegger, C., Cavallaro, L., and Rieck, K. (2022). Dos and Don'ts of
+  Machine Learning in Computer Security. In Proceedings of the 31st USENIX
+  Security Symposium, pp. 3971-3988 (citekey `arpDosDontsMachine`). Source of the
+  pitfalls cited in Section 9.
 - Microsoft ACES Evals (https://github.com/microsoft/ACESEvals, commit `2c76fbdea`): source of the
   practices in Appendix A.
 
