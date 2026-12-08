@@ -91,7 +91,7 @@ A second external report, from the ECE 5831 term project (leakage-audit notebook
 | | | 365d | 309 / 309 | 11,492 / 13,924 |
 | `python-requests` user agent | `web_access` | 30d | 3,645 / 4,501 | 0 / 493,735 |
 | | | 90d | 4,828 / 5,949 | 0 / 1,446,244 |
-| | | 365d | not yet reproduced (external figure 9,471 / 11,672) | not yet reproduced (external figure 19) |
+| | | 365d | 9,471 / 11,672 | 19 / 7,766,934 |
 
 1. The `Failed password` phrase is a narrower match than the failed-login alternation of Section 3 (3,027 against 6,060 malicious lines on the 30-day stream); the benign count is zero under both. This is the cue of Section 1, item 4, now measured on all four streams.
 2. The hostname cue has a cause not previously recorded. In the 30-day and 90-day streams the 325 benign `syslog` lines (267 distinct) are a Debian installer log, not a running server's syslog: the leading programs are `in-target` (104), `debootstrap` (98), `main-menu` (24), `finish-install` (20), `base-installer` (13), `os-prober` (12), and `grub-installer` (10). The installer log format has no hostname field, so the cue is a format difference between classes, not a scrubbing failure. In the 365-day stream the benign `syslog` comes predominantly from scrubbed server logs that carry `isildur` (11,492 of 13,924), and the cue is weak there. The benign `syslog` channel of the two shorter streams therefore holds no ordinary server activity at all, a realism defect in its own right.
