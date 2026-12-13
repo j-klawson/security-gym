@@ -69,6 +69,38 @@ Found by an agent-conducted review (an AI agent prompted in a staff-engineer rol
 - [ ] CORPUS-R-110 and CORPUS-R-141: the composer records input digests, version, and commit in `composition_meta` (today it records paths only, `data/composer.py:708-716`), and one compose-hash-manifest-verify script produces releases
 - [ ] Line citations in AGENTS.md and TODO.md drift; prefer citing requirement IDs from `specs/` in new entries
 
+## Host Health — Utilization Channel, Service-Health Signal, Fault Scenarios (2026-12-13, CANDIDATE)
+
+Direction raised by the author on 2026-12-13: the agent sees a host's telemetry and nothing about the condition of the host or the service impact of its own actions, so a false-positive block costs it only a label-indexed penalty (ENV-R-160, ENV-R-170). Three additions are under consideration: a real host-utilization series in `system_stats`, an observable service-health signal that carries the availability cost of an action, and injected fault scenarios. **None is decided.** Every item below waits on a register verdict, which is the author's, and the recorded freeze (`specs/decisions/README.md`) stands: nothing here is built before the verdicts it names. The items are listed now because the Isildur re-collection (D3) happens once, and a capture made without them forecloses all three until another re-collection.
+
+Register verdicts this direction needs:
+
+- [ ] **D4** (`system_stats`): the direction requires option (a), populate from the recorder, against the recorded recommendation to remove. Rule before the observation space is frozen (SPEC-ENV 5). Resolves the `system_stats` dependency in "Control Benchmark" above
+- [ ] **D3 workload sub-item**: the generated workload must drive real services whose health is measurable (requests served, errors, restarts), which bears on the choice between (a), (c), or both; a load generator with no service behind it does not support a service-health signal
+- [ ] **D9** (reward matrix): a service-health term is a change to reward composition (ENV-R-140), either a fourth term or a delayed, aggregated form of the consequence term (ENV-R-170). The overlay must be able to select between it and the present label-indexed benign column, so both can be reported
+- [ ] **D15** (composition): a host-wide series cannot be transplanted with an attack instance as per-event telemetry can. See the composition item below; decide with D15, before D10
+- [ ] **D20** (attribution policy): an injected fault is neither benign nor malicious. It is a third class under "scoring of non-binary classes", and D13 instance identifiers must cover fault instances
+- [ ] **D7** and **D8**: service health is agent-usable, so it is mirrored into an observation channel (D8) and its fields are frozen with the defense-state fields (D7)
+- [ ] **OI-INDEX-1** (purpose statement): the purpose reads "a real server ... while under attack". Host health widens it. Confirm or decline the wider statement before any of this is specified
+
+Capture (SPEC-CORPUS 5, 8, 9), needed before the re-collection campaign plan is written:
+
+- [ ] Host-metrics source for the recorder (new requirement beside CORPUS-R-021): CPU, memory, and disk utilization on the reference target, sampled on the recorder's clock (CORPUS-R-020) for the whole capture session, benign and attack periods alike. Decide the sampling cadence and whether pressure-stall and per-cgroup figures are included
+- [ ] Record utilization **per process or per cgroup** as well as host-wide (cgroup ID is already required on kernel events, CORPUS-R-024). Per-process figures are attributable at capture time and compose as events do; a host-wide total does not
+- [ ] Fault scenario packages (SPEC-CORPUS 8): disk fill, memory exhaustion, service stop, each registered with stage start and end as attack and benign drivers are (CORPUS-R-090), run while the benign workload runs, and scheduled in the campaign plan
+- [ ] Service identity on every record: `_SYSTEMD_UNIT` (CORPUS-R-021) and cgroup ID (CORPUS-R-024) are already required; confirm they are sufficient to charge a suppressed event to a service
+
+Open design items (no requirement text exists for these):
+
+- [ ] **Composition of utilization.** When a recorded attack instance is scheduled into a recorded background, the utilization shown during the instance comes from one recording or the other, and a discontinuity at the splice is a label. Candidates: aggregate per-process figures from both recordings at composition; or show the background's host-wide series plus the instance's per-process contribution. Whatever is chosen passes the separability check (CORPUS-R-131)
+- [ ] **Separability on a quiet host.** A CPU rise during a campaign on a near-idle host is a perfect label, the same class of shortcut as defects 1, 6, and 9. `system_stats` is admitted to the default observation only after the separability check (CORPUS-R-130 to CORPUS-R-132) passes on it; add the channel to the per-source reporting of BENCH-R-070
+- [ ] **Service-health consequence model.** For each control, which services' benign activity it suppresses: address controls by the service the suppressed events belong to; D11 process, port, and account controls by the unit that owns the target. Build with the D11 consequence models, not after them
+- [ ] **Label-blindness of the health signal (SPEC-ENV 5.7).** The signal is a function of which suppressed events were benign, so it is a delayed, aggregated view of ground truth for sources the agent acted on. State the bound (aggregation window, delay, no per-source breakdown) under which it is the information an operator gets from an outage and not a label channel, and add a test in the manner of the deny-log line (ENV-R-110)
+- [ ] **Non-counterfactual utilization.** Recorded utilization does not respond to actions: killing a process does not lower the replayed CPU figure. State in SPEC-ENV that `system_stats` is evidence for prediction and is not changed by the defense layer, or specify a consequence model for it; the first is the cheaper and the honest default
+- [ ] **Control metrics (SPEC-BENCH 5).** Add per-service health over the stream to the candidate metric set beside Collateral, computed from the run record (BENCH-R-022)
+
+Out of scope for this direction, recorded so it is not reopened by default: memory snapshots as an observation (size, and credentials and user data cannot be in a released corpus; SPEC-CORPUS 16); control of host health on replayed streams (needs a live target); a second learning agent (not a benchmark feature; the environment stays single-agent).
+
 ## CI Lint Failure — Ruff Rule-Set Drift ✅ (2026-08-08)
 
 The `lint` job failed on all seven pushes from 2026-07-26 onward (188 errors) while `test` and `security` passed. Cause: no rule selection declared in `pyproject.toml` plus an unbounded `ruff>=0.4.0` dev pin, so CI picked up ruff 0.16.1, which widened the implicit default rule set. Fix is configuration-only; no source changed. Detail in ROADMAP.md "CI Correction — Ruff Default Rule-Set Drift".

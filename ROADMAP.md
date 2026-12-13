@@ -465,6 +465,22 @@ Feedback at the RLC 2026 Continual RL workshop (Montreal, 2026-08-15) placed two
 
 **Ordering.** The target-binding decision comes first, since the reward-effect coupling, the `unblock` default, and the choice of control metrics all follow from it. Phase 11 (`report` action, `Discrete(6)` to `Discrete(7)`) either lands before the action space is frozen or is explicitly deferred. The defense-state observability question (TODO.md, 2026-08-15) is promoted from open design question to blocker, as it determines what a control agent can condition on. Phase 14 (eBPF benign-data validity) remains blocked independently and continues to gate eBPF-channel claims.
 
+## Phase 16 — Host Health (Candidate, 2026-12-13)
+
+A direction raised by the author on 2026-12-13 and not yet decided: give the agent a view of the host's condition and an observable account of what its actions cost. Today `system_stats` is a constant (D4, open) and the availability cost of a control is read from the ground-truth class of the events it affects (ENV-R-160, ENV-R-170), which no deployed host has. Action items and the register verdicts they wait on are in TODO.md under "Host Health".
+
+Three additions, in dependency order:
+
+1. **Host-utilization series in `system_stats`** (D4 option a). CPU, memory, and disk recorded on the reference target by the one recorder, host-wide and per cgroup, through benign and attack periods. Depends on D4 and on the recorder work of Phase 14's re-collection (D3). Gated by the separability check, since utilization on a quiet host is a label.
+2. **Service-health signal.** An observable, delayed, unattributed indicator per service, computed by the defense layer from the benign activity its controls suppress, offered as an observation and as a reward term selectable through the reward overlay. Depends on D9, D7, D8, the D11 consequence models, and a workload that drives real services (D3 sub-item).
+3. **Fault scenarios.** Disk fill, memory exhaustion, and service stop as registered scenario packages scheduled in the campaign plan. Depends on D20 (a fault is a third attribution class) and D13.
+
+**Why it is recorded now.** The Isildur re-collection captures every source once. Utilization and fault scenarios cost little to add to that capture and cannot be added to it afterwards, so the capture-side decisions (D4, the D3 workload sub-item, D20) are needed before the campaign plan is written, even if the environment-side work is deferred.
+
+**Constraints.** The recorded freeze stands: no feature lands before its verdict. Replayed utilization does not respond to the agent, so this phase supports prediction of host health on recorded streams and does not make health controllable. The environment stays single-agent and single-host, and adversary adaptation stays a non-goal (`specs/README.md` Section 4). The purpose statement (OI-INDEX-1) would need to be widened beyond "under attack" for this phase to be in scope.
+
+**Ordering.** After Phase 15's reward-alignment fixes (ENV-R-150) and with Phase 14's re-collection for the capture side; the service-health signal lands with the D11 process-level consequence models, which places it on the same side of the first protocol freeze as they are (register "Sequencing").
+
 ## Phase 12 — Analysis & Publication (Future)
 
 Results analysis, dataset release, and dissertation integration.
