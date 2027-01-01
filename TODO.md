@@ -93,6 +93,18 @@ Decisions for the author:
 - [ ] Whether the target runs continuously with attack residue accumulating or is restored between attacks
 - [ ] Which machine is the generator, and which stream lengths are required
 
+Points from an external review of this plan (assessed 2026-12-29, added 2027-01-01; proposed work, no verdicts). The first, second, third, sixth, and seventh should be settled before the standing capture starts:
+
+- [ ] Record kernel event loss. `server/ebpf_collector.py:366-378` opens its five perf buffers at the default size with no loss callback, and the wrapper sends the collector's console output to `/dev/null` (`attacks/collection/ebpf_collector.py:262-266`), so loss in past recordings was never recorded. Add a loss callback, per-probe loss counts in each recording's manifest, and larger buffers (or `BPF_RINGBUF`, which kernel 5.10 supports)
+- [ ] Ship telemetry off the VM in hourly or daily chunks, each closed with a SHA-256 digest, so that a failure costs at most one chunk. Extends the recorder item above and the sealed recording of SPEC-CORPUS. Estimate for 90 days, extrapolated from two of the 24-hour baselines: 71 to 212 million kernel events, 39 to 117 GB uncompressed (552 bytes per event in `benign_v4.db`)
+- [ ] Attribution across shared services. CORPUS-R-041 clears a mark only at process exit, so a pooled worker that serves one marked request stays marked. PHP and the database see nginx as their peer and not the generator, so the mark is lost at each hop. Complete the D20 fact-finding before building a mechanism
+- [ ] Cut a 30-day native stream first, then 90 days and longer from the same capture. Depends on the native-capture decision above
+- [ ] Trim AGENTS.md (about 47 KB) and this file (about 110 KB); move settled history to provenance notes or the changelog
+- [ ] Attack cleanup must not become a label. Clean up without a reboot, and run the same maintenance actions at ordinary times as well
+- [ ] Leak test on the shakedown data: train a classifier restricted to features that should carry no signal (time, address, port, pid, load), and treat performance above chance as a leak. On raw text the test could never pass, because attack content is legitimately informative. Complements CORPUS-R-130 item 2, which tests perfect separation by presence alone
+- [ ] Run Exp 13 on shakedown data as a pipeline test only; report no result from it
+- [ ] Decision for the author: Debian versions of the targets. Suggested: Debian 11 for the first host (Isildur, as in CORPUS-R-010) and a current Debian with containers for the second
+
 ## State Space — Defense-State Observability (2026-08-19, BLOCKS PUBLICATION)
 
 Raised at the RLC 2026 Continual RL workshop (Montreal, 2026-08-15). The environment had no state space in the sense the workshop meant: the observation carried the host's telemetry and nothing about the agent's own control state, so an agent had no observable record of what it had already blocked, throttled, or isolated and had to carry that state internally. An operator in the same position runs `fail2ban-client status`, `iptables -L`, or `nft list ruleset`. `blocked_ips`, `throttled_ips`, `is_isolated`, and `events_dropped` existed only in the `info` dict, which also carries the ground-truth labels, so reading them there sits adjacent to the label channel.
