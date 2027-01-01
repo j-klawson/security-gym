@@ -229,7 +229,7 @@ Rebuild the benign dataset from scratch to eliminate personal data belonging to 
 
 GitHub release and Zenodo archival of software and datasets.
 
-- [x] Pre-release PII audit of all datasets (campaigns_v2.db, experiment streams, benign_v3.db)
+- [x] Pre-release PII audit of all datasets (campaigns_v2.db, experiment streams, benign_v3.db) (Correction 2027-01-01: the audit covered server identities only and did not detect client IP addresses, login names, or email addresses; see "Data Privacy Incident" below)
 - [x] Scrub SSH key fingerprint from campaigns_v2.db (replaced with synthetic)
 - [x] Recompress campaigns_v2.db.zst and benign_v3.db.zst for release
 - [x] Create DATASET_README.md with schema docs, quick start, and citation
@@ -262,6 +262,14 @@ A pre-deletion audit of `data.old/` found that the v3 dataset deposit carries th
 Disposition (2026-08-31): the final v3 stream databases, the never-published v1 `campaigns.db`, and the deprecated `exp01_90d.cache_h256.npz` feature cache were the only surviving copies anywhere; they were moved from `data.old/` into `data/` before `data.old/` was deleted. The working-tree deletion of `data/build_benign_report.json`, an artifact of the earlier directory move, was restored from git (byte-identical to the `data.old/` copy). Everything else in `data.old/` was verified replicated (hash-identical in `data/`, recoverable from git history, or MD5-matched against the Zenodo deposit) before deletion. Exposure parallels the v4 case: local results are unaffected, and only downloaders of the v3 deposit's stream archives are affected. v3 is superseded by v4.1; open items are tracked in TODO.md "V3 Deposit Stream-Archive Staleness".
 
 Diagnosis completed (2026-09-01, report: `data/provenance/V3_ARCHIVE_STALENESS_20260831.md`): the published archives were downloaded from the record, MD5-verified, decompressed, and counted. They are not truncated v3 streams but wholesale the v2-era streams: 26,178 / 509,542 / 475,125 / 1,644,222 events on the benign_v2 epoch (2023-07-24), matching the documented v2 recomposition sizes exactly, against final v3 streams of 140,315 / 1,003,075 / 1,921,159 / 9,410,946 events on the benign_v3 epoch (2012-12-30). The reconstruction: the morning-of-2026-03-04 recompose from the v2 databases (run to pick up the event_type and session-enrichment parser fixes) wrote the stream databases at 08:01 to 08:02; the archives were cut from those files; the afternoon Phase 10 recomposition from benign_v3 overwrote them at 13:54 to 15:05; the archives were never regenerated. The v4 incident of 2026-03-22 is therefore a repeat of an established failure mode, not a one-off. Two consequences: the v2-era streams survive only inside the published archives (payload MD5s recorded in the report), and, since the streams derive from benign_v2, the generation the v3 clean rebuild replaced, the deposit must be assessed for content the rebuild was intended to exclude (priority follow-up in TODO.md). The report also closes the v4 report's open byte-level comparison: the stale v4 7d payload is summary-identical but not byte-identical to the final v3 `exp_7d_brute.db`.
+
+## Data Privacy Incident: Published Datasets Withdrawn (2027-01-01)
+
+Every published dataset version was found to contain personal data, and all were withdrawn from public access. The v3 stream archives had been generated from a superseded source that held server logs from a third-party organization (the stale-archive defect described above). In v4.0 and v4.1 the benign web logs carry unmasked client IP addresses, and some events carry login names and email addresses: the scrubbing step replaced server identities only, and the pre-release checks tested only for those server-identity strings. Published statements that the data were PII-scrubbed, anonymized, or free of personal data were incorrect and have been corrected in README.md, `data/DATASET_README.md`, `data/HF_DATASET_CARD.md`, and `data/croissant.json`.
+
+State as of 2027-01-01: file access on the Zenodo dataset records is restricted, the HuggingFace mirror is private, the GitHub release carrying the v3 archives is deleted, and a deletion request for the v3 record is pending. In the repository, a legacy scrub script that embedded real hostnames of the third party was removed, the test fixtures that used such a hostname now use example.com names, the `security-gym download` command reports that the datasets are temporarily unavailable and exits non-zero, and the source distribution is restricted to an explicit allowlist.
+
+Next: a cleaned release (v4.2) that excludes unsuitable source logs, pseudonymizes client IP addresses consistently, scrubs login names and email addresses in every column, and passes a pre-release gate (PII scan of all columns, comparison of each decompressed archive with its source database, and a manifest of SHA-256 hashes, sizes, and event counts). Items are in TODO.md "Data Privacy Incident and Cleaned Release v4.2". The download channel is decision D14 and remains open.
 
 ## CI Correction — Ruff Default Rule-Set Drift (2026-08-08)
 
@@ -487,5 +495,5 @@ Results analysis, dataset release, and dissertation integration.
 
 - Statistical analysis of learning curves across optimizers
 - Publication-quality figures via alberta-framework analysis tools
-- Public dataset release (anonymized log streams with ground-truth labels)
+- Public dataset release (log streams with ground-truth labels; the releases to date were not anonymized, see "Data Privacy Incident")
 - Dissertation chapter: security-gym as an Alberta Plan Step 6/8 domain

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Data privacy incident: datasets withdrawn, claims corrected (2027-01-01)
+
+Every published dataset version was found to contain personal data and was withdrawn from public access: file access on the Zenodo dataset records is restricted, the HuggingFace mirror is private, and the GitHub release that carried the v3 archives is deleted. The v3 stream archives had been generated from a superseded source that held server logs from a third-party organization. In v4.0 and v4.1 the scrubbing step replaced server identities only (hostnames, domains, and server IP addresses); client IP addresses, login names, and email addresses in the benign logs were not scrubbed. Earlier statements that the data were PII-scrubbed or contained no personal data were incorrect.
+
+- **Documentation corrected.** README.md, `data/DATASET_README.md`, `data/HF_DATASET_CARD.md`, and `data/croissant.json` (`rai:personalSensitiveInformation`, `rai:dataCollection`, `rai:dataSocialImpact`, the scrubbing entries, the distribution descriptions, and the `src_ip` and `username` field descriptions) now state what was and was not scrubbed and that the files are restricted pending a cleaned release (v4.2). The two archive-staleness provenance reports carry a dated note; their findings are unchanged. The HuggingFace badge is removed from README.md.
+- **`security-gym download` and `security-gym list` now exit with status 1** and print a notice that the datasets are temporarily unavailable. They previously queried GitHub Releases, which no longer carries any dataset. No replacement channel is chosen; that is decision D14, which remains open.
+- **Removed a legacy scrub script** that embedded real hostnames of the third-party organization, and replaced a real hostname in the import-log tests with an example.com name. The configurable scrubber in `scripts/build_benign.py` is unaffected; its docstring now states that it replaces configured strings only and that its verification step is not evidence that an output is free of personal data.
+- **The sdist is restricted to an explicit allowlist** (`[tool.hatch.build.targets.sdist]`, `only-include`): the package, `tests/`, the two modules that tests import from `scripts/` and `server/`, README.md, LICENSE, and `pyproject.toml`. Source distributions previously included `scripts/`, `attacks/`, and the planning documents. The wheel contents are unchanged.
+- **Removed the identifiers of two withdrawn Zenodo records** from the planning documents and provenance reports.
+
+A cleaned release is planned with a pre-release gate (a PII scan of all columns, a comparison of each decompressed archive with its source database, and a manifest of SHA-256 hashes, sizes, and event counts); the items are in TODO.md.
+
 ### Added a specification set
 
 `specs/` replaces the draft `spec.md` with three documents in a stripped-down RFC style: `SPEC-ENV.md` (environment contract), `SPEC-CORPUS.md` (corpus construction, including the capture architecture for the planned re-collection), and `SPEC-BENCH.md` (control benchmark). Normative statements use BCP 14 keywords and stable requirement identifiers with conformance notes. Design decisions, with their context, options, and status, are recorded one per file in `specs/decisions/`.
