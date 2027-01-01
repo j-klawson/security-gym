@@ -400,7 +400,7 @@ scrubbed to Isildur's identity (`benign_v4.db`). Known defects:
 | # | Defect | Layer | Evidence |
 |---|---|---|---|
 | 1 | Sessions fabricated for attack kernel events only | composer | `data/composer.py:196-246`; D1 |
-| 2 | Cross-host pid collision corrupts ancestry and `tree_depth` | build | `scripts/build_benign.py:398-409`; SPEC-ENV ENV-R-022 |
+| 2 | Cross-host pid collision corrupts ancestry and `tree_depth` | build | `scripts/build_benign.py:394-405`; SPEC-ENV ENV-R-022 |
 | 3 | Three hosts stacked and cycled reproduce no single host's distribution | build, composer | D3 |
 | 4 | Byte-reversed IPv4 on `connect` (collector fixed 2026-08-28; shipped data unfixed) | collector | `EBPF_IP_BYTE_ORDER_20260828.md` |
 | 5 | `accept` carries no peer address | collector | `server/ebpf_collector.py:160-171` |

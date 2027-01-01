@@ -12,6 +12,7 @@ Done on branch `fix/privacy-cleanup` (2027-01-01):
 - [x] Correct the privacy and availability claims in README.md, `data/DATASET_README.md`, `data/HF_DATASET_CARD.md`, and `data/croissant.json`; add dated notes to the two archive-staleness provenance reports
 - [x] Make `security-gym download` and `security-gym list` exit non-zero with an unavailability notice (`tests/test_download.py`)
 - [x] Restrict the sdist to an explicit allowlist (`[tool.hatch.build.targets.sdist]` in `pyproject.toml`)
+- [x] Remove the built-in scrub mapping from `scripts/build_benign.py` (`ScrubConfig.default()`); the mapping lives in a JSON file outside the repository, and the script requires `--scrub-config` or an explicit `--no-scrub` (`tests/test_ebpf_filter.py::TestScrubConfigIsExplicit`)
 
 Cleaned release v4.2 (not started):
 

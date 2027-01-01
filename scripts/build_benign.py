@@ -30,11 +30,13 @@ Supported log formats (auto-detected from file paths in tarballs):
   - apache2/access.log, apache2/error.log    → web_access / web_error
   - apache2/*_access.log, *_error.log        → web_access / web_error (vhosts)
 
-Usage — process your own server logs:
+Usage — process your own server logs. Exactly one of --scrub-config or
+--no-scrub is required; the script has no built-in scrub mapping:
 
-  # Basic: one server
+  # Basic: one server, with a scrub config
   python scripts/build_benign.py \\
       --source myserver:/path/to/myserver-var-log.tar \\
+      --scrub-config my_scrub.json \\
       --output data/benign.db
 
   # Multiple servers
@@ -42,17 +44,19 @@ Usage — process your own server logs:
       --source web1:/path/to/web1_logs.tar \\
       --source db1:/path/to/db1_logs.tar \\
       --source mail:/path/to/mail_logs.tar \\
+      --scrub-config my_scrub.json \\
       --output data/benign.db
 
-  # With PII scrubbing (custom config)
+  # Explicitly without scrubbing (the output is not suitable for publication)
   python scripts/build_benign.py \\
       --source web1:/path/to/web1_logs.tar \\
-      --scrub-config my_scrub.json \\
+      --no-scrub \\
       --output data/benign.db
 
   # With eBPF carryover from multiple servers
   python scripts/build_benign.py \\
       --source web1:/path/to/web1_logs.tar \\
+      --scrub-config my_scrub.json \\
       --ebpf-source data/ebpf_server1.db \\
       --ebpf-source data/ebpf_server2.db \\
       --ebpf-source data/ebpf_server3.db \\
@@ -61,6 +65,7 @@ Usage — process your own server logs:
   # Build + update composition configs + re-compose experiment streams
   python scripts/build_benign.py \\
       --source web1:/path/to/web1_logs.tar \\
+      --scrub-config my_scrub.json \\
       --output data/benign_v3.db \\
       --compose
 
@@ -83,14 +88,18 @@ Scrub config JSON format:
 
   - replacements:      Ordered (old, new) pairs. Specific before generic.
                         Applied to raw_line, parsed JSON, and src_ip fields.
-  - hostname_regexes:  For hostnames that are common words (e.g. "host1", "web").
+  - hostname_regexes:  For hostnames that are common words (e.g. "web", "mail").
                         Only matches in syslog header position after timestamp.
   - verify_patterns:   Strings to search for after scrubbing. Any remaining
                         matches cause the PII verification check to FAIL.
-  - Default config maps all sources to the campaign target server
-    (isildur / 192.168.2.201) so benign + attack data appears as one host.
-  - For custom configs, use RFC 1918 private IPs (e.g. 192.168.x.x)
-    and .internal domains for realistic anonymous replacements.
+  - There is no default config. The mapping from real identities to
+    pseudonyms is itself sensitive, so it is kept in a JSON file outside the
+    repository and is never committed. A config that would scrub nothing
+    (unknown keys, or no replacements and no hostname_regexes) is rejected.
+  - To make benign and attack data appear as one host, map every source to
+    the campaign target server (isildur / 192.168.2.201).
+  - Use RFC 1918 private IPs (e.g. 192.168.x.x) and .internal domains for
+    realistic replacements.
 """
 
 from __future__ import annotations
@@ -109,6 +118,7 @@ import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import ClassVar
 
 # Ensure parsers are registered before use
 import security_gym  # noqa: F401
@@ -290,58 +300,37 @@ class ScrubConfig:
     hostname_regexes: list[dict[str, str]]  # {pattern, replacement, label}
     verify_patterns: list[str]
 
-    @classmethod
-    def from_json(cls, path: Path) -> ScrubConfig:
-        """Load scrub config from a JSON file."""
-        data = json.loads(path.read_text())
-        return cls(
-            replacements=[(r[0], r[1]) for r in data.get("replacements", [])],
-            hostname_regexes=data.get("hostname_regexes", []),
-            verify_patterns=data.get("verify_patterns", []),
-        )
+    _KEYS: ClassVar[frozenset[str]] = frozenset(
+        {"replacements", "hostname_regexes", "verify_patterns"}
+    )
 
     @classmethod
-    def default(cls) -> ScrubConfig:
-        """Built-in scrub config used to build the published benign dataset."""
-        return cls(
-            replacements=[
-                # All sources mapped to match campaign target: isildur / 192.168.2.201
-                # === sak server (Linode VPS) ===
-                ("real-host-7.example.org", "blog.isildur.internal"),
-                ("real-host-3.example.org", "feeds.isildur.internal"),
-                ("real-host-5.example.org", "insights.isildur.internal"),
-                ("real-host-12.example.org", "isildur.internal"),
-                ("realname15", "isildur"),  # catch URL paths like /images/realname15-favicon.png
-                ("real-host-8.example.org", "isildur.internal"),
-                ("realname13", "researcher"),  # eBPF file paths: /etc/userdb/realname13.user
-                ("real-host-14.example.org", "isildur.internal"),
-                ("real-host-2.example.org", "isildur.internal"),
-                ("real-host-1.example.org", "isildur.internal"),
-                ("198.51.100.9", "192.168.2.201"),
-                # === host2 server ===
-                ("198.51.100.10", "192.168.2.201"),
-                # === host1 server ===
-                ("real-host-4.example.org", "isildur.internal"),
-                ("real-host-6.example.org", "isildur.internal"),
-                # (isildur hostname/IP kept as-is — no replacement needed)
-            ],
-            hostname_regexes=[
-                {
-                    "pattern": r"(\d{2}:\d{2}:\d{2}) host1 ",
-                    "replacement": r"\1 isildur ",
-                    "label": "host1→isildur (syslog header)",
-                },
-                {
-                    "pattern": r"(\d{2}:\d{2}:\d{2}) host2 ",
-                    "replacement": r"\1 isildur ",
-                    "label": "host2→isildur (syslog header)",
-                },
-            ],
-            verify_patterns=[
-                "realname15", "realname13", "real-host-14.example.org", "realname11",
-                "198.51.100.9", "198.51.100.10",
-            ],
+    def from_json(cls, path: Path) -> ScrubConfig:
+        """Load scrub config from a JSON file.
+
+        Raises ValueError for a file that would scrub nothing (unknown keys, or
+        neither replacements nor hostname regexes), so that a malformed config
+        cannot silently disable scrubbing. Use ``--no-scrub`` to disable it.
+        """
+        data = json.loads(path.read_text())
+        if not isinstance(data, dict):
+            raise ValueError(f"{path}: scrub config must be a JSON object")
+        unknown = sorted(set(data) - cls._KEYS)
+        if unknown:
+            raise ValueError(
+                f"{path}: unknown scrub config key(s) {unknown}; expected {sorted(cls._KEYS)}"
+            )
+        config = cls(
+            replacements=[(r[0], r[1]) for r in data.get('replacements', [])],
+            hostname_regexes=data.get('hostname_regexes', []),
+            verify_patterns=data.get('verify_patterns', []),
         )
+        if not config.replacements and not config.hostname_regexes:
+            raise ValueError(
+                f"{path}: scrub config defines no replacements and no hostname_regexes; "
+                "pass --no-scrub to build without scrubbing"
+            )
+        return config
 
     @classmethod
     def empty(cls) -> ScrubConfig:
@@ -1021,7 +1010,11 @@ examples:
   %(prog)s --source web1:web1.tar --source db1:db1.tar --scrub-config scrub.json
 
   # Bare paths (name inferred from filename)
-  %(prog)s --source /path/to/webserver_logs.tar --source /path/to/mailserver_logs.tar
+  %(prog)s --source /path/to/webserver_logs.tar --source /path/to/mailserver_logs.tar \\
+      --scrub-config scrub.json
+
+exactly one of --scrub-config or --no-scrub is required; there is no built-in
+scrub mapping.
 
 supported log formats (auto-detected from paths inside tarballs):
   auth.log, syslog, nginx/{access,error}.log, apache2/{access,error}.log,
@@ -1042,16 +1035,18 @@ supported log formats (auto-detected from paths inside tarballs):
              "re-imported — only eBPF carryover and IP accumulation from "
              "--source tarballs are performed. Use for incremental builds.",
     )
-    parser.add_argument(
+    scrub_group = parser.add_mutually_exclusive_group(required=True)
+    scrub_group.add_argument(
         "--scrub-config", type=Path, default=None, metavar="JSON",
-        help="JSON file with PII scrubbing config (replacements, hostname "
+        help="JSON file with the scrubbing config (replacements, hostname "
              "regexes, verify patterns). See script docstring for format. "
-             "If omitted, uses built-in defaults from the published dataset build.",
+             "Keep this file outside the repository; it maps real identities "
+             "to pseudonyms. Required unless --no-scrub is given.",
     )
-    parser.add_argument(
+    scrub_group.add_argument(
         "--no-scrub", action="store_true",
-        help="Disable PII scrubbing entirely. Use when your logs contain "
-             "no PII or you'll scrub separately.",
+        help="Build without any scrubbing. Must be requested explicitly; "
+             "the output is then not suitable for publication.",
     )
     parser.add_argument(
         "--ebpf-source", action="append", type=Path, default=[],
@@ -1097,14 +1092,16 @@ supported log formats (auto-detected from paths inside tarballs):
     if args.no_scrub:
         scrub_config = ScrubConfig.empty()
         logger.info("PII scrubbing disabled (--no-scrub)")
-    elif args.scrub_config:
-        scrub_config = ScrubConfig.from_json(args.scrub_config)
+    else:
+        if not args.scrub_config.is_file():
+            parser.error(f"Scrub config not found: {args.scrub_config}")
+        try:
+            scrub_config = ScrubConfig.from_json(args.scrub_config)
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            parser.error(f"Invalid scrub config: {exc}")
         logger.info("Loaded scrub config from %s (%d replacements, %d regexes, %d verify patterns)",
                      args.scrub_config, len(scrub_config.replacements),
                      len(scrub_config.hostname_regexes), len(scrub_config.verify_patterns))
-    else:
-        scrub_config = ScrubConfig.default()
-        logger.info("Using built-in scrub config (for published dataset)")
 
     builder = BenignBuilder(
         sources=sources,

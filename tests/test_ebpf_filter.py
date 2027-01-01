@@ -6,6 +6,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import pytest
+
 # Add scripts/ to path for imports
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
@@ -343,3 +345,81 @@ class TestCollectEbpfStandalone:
         ).fetchall()]
         conn.close()
         assert "events" in tables
+
+
+# ── Scrub configuration must be explicit ─────────────────────────────────
+
+
+class TestScrubConfigIsExplicit:
+    """build_benign.py has no built-in mapping and never scrubs nothing silently."""
+
+    def _run_main(self, monkeypatch, argv):
+        import build_benign
+
+        def _no_build(*args, **kwargs):
+            raise AssertionError("the builder must not start without a valid scrub choice")
+
+        monkeypatch.setattr(build_benign, "BenignBuilder", _no_build)
+        monkeypatch.setattr(sys, "argv", ["build_benign.py", *argv])
+        with pytest.raises(SystemExit) as excinfo:
+            build_benign.main()
+        return excinfo.value.code
+
+    def test_no_builtin_default_mapping(self):
+        assert not hasattr(ScrubConfig, "default")
+
+    def test_cli_requires_scrub_choice(self, monkeypatch, capsys, tmp_path):
+        tarball = tmp_path / "logs.tar"
+        tarball.write_bytes(b"")
+        assert self._run_main(monkeypatch, ["--source", f"web1:{tarball}"]) == 2
+        assert "--scrub-config --no-scrub is required" in capsys.readouterr().err
+
+    def test_cli_rejects_both_choices(self, monkeypatch, capsys, tmp_path):
+        config = tmp_path / "scrub.json"
+        config.write_text('{"replacements": [["a.example.com", "b.example.com"]]}')
+        argv = ["--base-db", "x.db", "--no-scrub", "--scrub-config", str(config)]
+        assert self._run_main(monkeypatch, argv) == 2
+        assert "not allowed with" in capsys.readouterr().err
+
+    def test_cli_rejects_missing_config_file(self, monkeypatch, capsys, tmp_path):
+        base = tmp_path / "base.db"
+        base.write_bytes(b"")
+        argv = ["--base-db", str(base), "--scrub-config", str(tmp_path / "absent.json")]
+        assert self._run_main(monkeypatch, argv) == 2
+        assert "Scrub config not found" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            "{}",
+            '{"replacements": [], "hostname_regexes": []}',
+            '{"verify_patterns": ["a.example.com"]}',
+            '{"replacement": [["a.example.com", "b.example.com"]]}',
+            '[["a.example.com", "b.example.com"]]',
+        ],
+    )
+    def test_config_that_scrubs_nothing_is_rejected(
+        self, monkeypatch, capsys, tmp_path, content
+    ):
+        config = tmp_path / "scrub.json"
+        config.write_text(content)
+        with pytest.raises(ValueError):
+            ScrubConfig.from_json(config)
+        base = tmp_path / "base.db"
+        base.write_bytes(b"")
+        argv = ["--base-db", str(base), "--scrub-config", str(config)]
+        assert self._run_main(monkeypatch, argv) == 2
+        assert "Invalid scrub config" in capsys.readouterr().err
+
+    def test_valid_config_loads(self, tmp_path):
+        config = tmp_path / "scrub.json"
+        config.write_text(
+            '{"replacements": [["real.example.com", "isildur.internal"]],'
+            ' "hostname_regexes": [{"pattern": "(\\\\d{2}:\\\\d{2}:\\\\d{2}) web ",'
+            ' "replacement": "\\\\1 isildur "}],'
+            ' "verify_patterns": ["real.example.com"]}'
+        )
+        loaded = ScrubConfig.from_json(config)
+        assert loaded.replacements == [("real.example.com", "isildur.internal")]
+        assert len(loaded.hostname_regexes) == 1
+        assert loaded.verify_patterns == ["real.example.com"]
