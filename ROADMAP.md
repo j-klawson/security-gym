@@ -204,7 +204,7 @@ Extend benign eBPF kernel telemetry from a 1-hour single-server manual collectio
 
 ## Phase 10 — Benign Data Rebuild (v3)
 
-Rebuild the benign dataset from scratch to eliminate third-party PII (third-party-org/third-party-org staff names, phone numbers, org names in URL query parameters) that survived the original hostname scrub. The prior Zenodo record was deleted.
+Rebuild the benign dataset from scratch to eliminate personal data belonging to a third-party organization (staff names, phone numbers, and organization names in URL query parameters) that survived the original hostname scrub. The prior Zenodo record was deleted.
 
 - [x] Create `scripts/build_benign.py` (originally `build_benign_v3.py`) — generic, reproducible build tool accepting any server log tarballs via `--source NAME:PATH`
 - [x] 9-stage pipeline: Prep → Extract → Parse → Filter → Scrub → Insert → eBPF carryover → Sort → Verify → Report
