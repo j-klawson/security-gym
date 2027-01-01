@@ -89,7 +89,7 @@ A MLCommons Croissant 1.0 metadata file with Responsible AI fields is committed 
 
 ### Fixed Zenodo dataset concept DOI in `data/DATASET_README.md` and `README.md`
 
-The Zenodo dataset concept DOI is `10.5281/zenodo.18901541`, retrieved from the Zenodo JSON API `conceptdoi` field on the v4 record. The previously-cited `10.5281/zenodo.withdrawn-record` was actually the security-gym software v0.3.3 record, not a dataset concept. Documentation now uses the correct DOI; the software Zenodo DOI badge in `README.md` is removed (PyPI is the durable software identifier; the Zenodo software deposit was carrying maintenance cost without serving readers).
+The Zenodo dataset concept DOI is `10.5281/zenodo.18901541`, retrieved from the Zenodo JSON API `conceptdoi` field on the v4 record. The previously cited DOI was not a dataset concept DOI. Documentation now uses the correct DOI; the software Zenodo DOI badge in `README.md` is removed (PyPI is the durable software identifier; the Zenodo software deposit was carrying maintenance cost without serving readers).
 
 ### Trimmed software Zenodo citation from BibTeX block in `data/DATASET_README.md`
 

@@ -1,7 +1,7 @@
 # V3 Deposit Archive Staleness: The Published v3 Stream Archives Contain the v2-Era Streams
 
 Date: 2026-08-31 (pre-deletion audit of `data.old/`) and 2026-09-01 (published-copy decompress-and-count).
-Scope: A pre-deletion audit of `data.old/` (the pre-v4 `data/` directory, renamed aside when the v4 working set was assembled) was performed on lappy, the MacBook holding `/Users/keith/repos/research/security-gym`, to verify that every file was replicated in `data/`, in git, or in a published deposit before the directory was deleted. The audit found that the four experiment-stream archives in the v3 dataset deposit (Zenodo record withdrawn-record, version field `v0.3.3`) do not contain the final v3 streams. This is the same defect class documented for the v4 deposit in `V4_ARCHIVE_STALENESS_20260726.md`, predating that incident by eighteen days and undocumented until this audit. Follow-up measurements on 2026-09-01 downloaded the published archives and identified their contents. Tools: zstd 1.5.7, SQLite 3.51.0, curl against the Zenodo records API. All database queries used read-only URIs (`file:...?mode=ro`, with `immutable=1` where no WAL sidecars were present); temporary downloads and decompression artifacts were removed after measurement.
+Scope: A pre-deletion audit of `data.old/` (the pre-v4 `data/` directory, renamed aside when the v4 working set was assembled) was performed on lappy, the MacBook holding `/Users/keith/repos/research/security-gym`, to verify that every file was replicated in `data/`, in git, or in a published deposit before the directory was deleted. The audit found that the four experiment-stream archives in the v3 dataset deposit (Zenodo, version field `v0.3.3`) do not contain the final v3 streams. This is the same defect class documented for the v4 deposit in `V4_ARCHIVE_STALENESS_20260726.md`, predating that incident by eighteen days and undocumented until this audit. Follow-up measurements on 2026-09-01 downloaded the published archives and identified their contents. Tools: zstd 1.5.7, SQLite 3.51.0, curl against the Zenodo records API. All database queries used read-only URIs (`file:...?mode=ro`, with `immutable=1` where no WAL sidecars were present); temporary downloads and decompression artifacts were removed after measurement.
 
 ## 1. The Claim Under Test
 
@@ -12,12 +12,12 @@ The audit's original question was replication: does anything in `data.old/` exis
 | # | Evidence | Source | Bears on |
 |---|----------|--------|----------|
 | E1 | `ls -la` inventory of `data.old/` (sizes, minute-resolution mtimes) | lappy, 2026-08-31, before deletion | Timeline |
-| E2 | MD5 of all six `.zst` archives in `data.old/`, compared against the Zenodo record withdrawn-record file checksums (records API) | lappy, 2026-08-31 | Published-copy identity |
+| E2 | MD5 of all six `.zst` archives in `data.old/`, compared against the Zenodo v3 record file checksums (records API) | lappy, 2026-08-31 | Published-copy identity |
 | E3 | `zstd -lv` frame headers (exact decompressed sizes) of all six archives | lappy, 2026-08-31 | Content-size mismatch |
 | E4 | Streaming decompression of `benign_v3.db.zst` and MD5 comparison against the local `benign_v3.db` | lappy, 2026-08-31 | Base-archive freshness |
 | E5 | SHA-256 of `campaigns_v2.db` and `campaigns_v2.db.zst` in both `data.old/` and `data/` (the `data/` copies were Zenodo-downloaded and content-verified on 2026-07-26, v4 report Section 9.2) | lappy, 2026-08-31 | Base-archive freshness |
 | E6 | `SELECT count(*), max(id), min(timestamp), max(timestamp) FROM events` on the four final v3 stream databases (moved to `data/`) and on the v1 `campaigns.db` | lappy, 2026-08-31 and 2026-09-01 | Final v3 contents |
-| E7 | Download of the four published stream archives from record withdrawn-record, MD5-verified against the record, decompressed, and queried as in E6; payload sizes and MD5s recorded | lappy, 2026-09-01 | Stale contents |
+| E7 | Download of the four published stream archives from the v3 record, MD5-verified against the record, decompressed, and queried as in E6; payload sizes and MD5s recorded | lappy, 2026-09-01 | Stale contents |
 | E8 | MD5 of `data/exp_7d_brute.db` compared against the value recorded in the v4 report Section 6 | lappy, 2026-08-31 | Chain of custody since 2026-07-26 |
 | E9 | Download of the stale v4 7d archive from record 19482383, MD5-verified, decompressed, payload MD5 compared against `data/exp_7d_brute.db` | lappy, 2026-09-01 | Closes the v4 report's open comparison |
 | E10 | Documented event counts of the v2-era stream recomposition (TODO.md Phase 9: "7d: 26k, 30d: 510k, 90d: 475k, 365d: 1.64M events") and the 2026-03-04 recompose entry ("Bugs Fixed (2026-03-04)") | repository history | Diagnosis |
@@ -28,7 +28,7 @@ A limitation relative to the v4 report: `data.old/` was deleted on 2026-08-31 af
 
 ### 3.1 Archive identity against the published record
 
-Zenodo record withdrawn-record lists seven files. Local MD5s were measured in `data.old/` on 2026-08-31.
+The Zenodo v3 record lists seven files. Local MD5s were measured in `data.old/` on 2026-08-31.
 
 | File | Size (bytes) | Zenodo MD5 | Local MD5 match | mtime (local, 2026) |
 |------|-------------:|------------|:---:|---------------------|
@@ -100,7 +100,7 @@ A second consequence requires assessment rather than emphasis. `benign_v3.db` is
 | exp_365d_realistic.db.zst | **STALE** | v2-era stream: 1,644,222 events versus 9,410,946 final; wrong epoch |
 | DATASET_README.md | NOT EXAMINED | |
 
-Record withdrawn-record therefore serves 18.7%, 50.8%, 24.7%, and 17.5% of the final v3 event volumes for the 7d, 30d, 90d, and 365d streams respectively, and, more importantly, serves them from the wrong data generation: a downloader received internally coherent v2-composed streams labeled as v3. Exposure is confined to downloaders of the stream archives. No local result is implicated: the published experiments (Exp 8, 12, 13, the rule-agent benchmarks, the rlsecd runs) all used the v4 streams, and the v3 base archives, which the v4 lineage builds on, are genuine.
+The v3 record therefore serves 18.7%, 50.8%, 24.7%, and 17.5% of the final v3 event volumes for the 7d, 30d, 90d, and 365d streams respectively, and, more importantly, serves them from the wrong data generation: a downloader received internally coherent v2-composed streams labeled as v3. Exposure is confined to downloaders of the stream archives. No local result is implicated: the published experiments (Exp 8, 12, 13, the rule-agent benchmarks, the rlsecd runs) all used the v4 streams, and the v3 base archives, which the v4 lineage builds on, are genuine.
 
 ## 6. Disposition of `data.old/` (2026-08-31)
 
@@ -123,8 +123,8 @@ The v4 report (Section 6) found the stale v4 7d archive's contents indistinguish
 
 ## 8. Recommended Follow-Up (outside the scope of this audit)
 
-1. Assess the published v2-era streams for content the v3 rebuild was intended to exclude (Section 4). This is the priority item, since its outcome determines whether the disposition of record withdrawn-record is a documentation matter or a takedown-and-replace matter.
+1. Assess the published v2-era streams for content the v3 rebuild was intended to exclude (Section 4). This is the priority item, since its outcome determines whether the disposition of the v3 record is a documentation matter or a takedown-and-replace matter.
 2. Recompress the four final v3 stream databases from `data/` (with round-trip decompress-and-count against the Section 3.4 final-DB rows) so the final v3 corpus regains a durable compressed form; record the hashes here or in a successor report.
-3. Decide the disposition of record withdrawn-record: an erratum note on the record, a corrected v3.1 version under the concept DOI, or repository-side documentation only, informed by item 1 and by the fact that v4.1 already supersedes v3 for all current use.
+3. Decide the disposition of the v3 record: an erratum note on the record, a corrected v3.1 version under the concept DOI, or repository-side documentation only, informed by item 1 and by the fact that v4.1 already supersedes v3 for all current use.
 4. Extend the downstream-consumer audit (open under "V4 Published-Archive Remediation" in TODO.md) to cover v3 stream-archive downloaders, who received v2-generation streams.
 5. Check whether any published surface (README.md, the HuggingFace card, either paper) cites the v3 stream archives specifically, as opposed to the v3 base databases; the base archives are genuine, so citations of `benign_v3` need no correction.

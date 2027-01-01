@@ -36,7 +36,7 @@ Generate labeled attack datasets by running campaigns against the Isildur VM.
 - Benign DB imported from 3 servers (1.45M events), scrubbed of identifying hostnames/domains/emails
 - v1 experiment streams composed: 7d brute-only, 30d heavy, 90d mixed, 365d realistic (136k events, 897 campaigns)
 - v2 experiment streams re-composed with eBPF: 7d (26k events, 6 campaigns), 30d (510k, 284), 90d (475k, 277), 365d (1.64M, 897)
-- Dataset published to GitHub Releases and Zenodo (software DOI: 10.5281/zenodo.18810298, dataset DOI: 10.5281/zenodo.withdrawn-record)
+- Dataset published to GitHub Releases and Zenodo (software DOI: 10.5281/zenodo.18810298)
 - `security-gym` CLI for dataset download (`security-gym download`, `security-gym list`)
 
 ## Bugfix — event_type serialization & session enrichment (2026-03-04)
@@ -222,7 +222,7 @@ Rebuild the benign dataset from scratch to eliminate third-party PII (third-part
   - exp_90d.db: 1.9M events (1.4M benign, 475K attack), 277 campaigns, 1.3GB (named exp01_90d.db until the 2026-08-02 rename)
   - exp_365d_realistic.db: 9.4M events (7.8M benign, 1.6M attack), 897 campaigns, 6.5GB
   - All 4 streams validated: temporal order PASS, label consistency PASS, session coherence PASS
-- [x] Publish v3 dataset to Zenodo (DOI: 10.5281/zenodo.withdrawn-record)
+- [x] Publish v3 dataset to Zenodo
 - [x] Update README / CITATION.cff with new DOI
 
 ## v0.3.3 Release (2026-03-07)
@@ -234,13 +234,13 @@ GitHub release and Zenodo archival of software and datasets.
 - [x] Recompress campaigns_v2.db.zst and benign_v3.db.zst for release
 - [x] Create DATASET_README.md with schema docs, quick start, and citation
 - [x] GitHub release v0.3.3 — triggers Zenodo software archive (DOI: 10.5281/zenodo.18810298)
-- [x] Separate Zenodo dataset deposit (DOI: 10.5281/zenodo.withdrawn-record) — 6 .zst files (502MB total)
+- [x] Separate Zenodo dataset deposit — 6 .zst files (502MB total)
 - [x] Update CITATION.cff, README.md, .zenodo.json, ROADMAP.md, TODO.md with new DOIs
 - [x] Tests: 233 passed, lint clean, no dependency vulnerabilities
 
 ## Docs Correction (2026-04-22)
 
-- DOI audit: routed all generic "dataset" references in README.md, DATASET_README.md, and CLAUDE.md to the Zenodo **concept DOI** [10.5281/zenodo.withdrawn-record](https://doi.org/10.5281/zenodo.withdrawn-record) (always resolves to latest version). Version-specific DOIs (v3: withdrawn-record, v4: 19482383) retained for reproducibility citations. Software DOI (18810298) unchanged. (Correction 2026-08-03: withdrawn-record was later identified as the software v0.3.3 record, not the dataset concept; docs now use the correct concept DOI 18901541 — see CHANGELOG.)
+- DOI audit: routed all generic "dataset" references in README.md, DATASET_README.md, and CLAUDE.md to the Zenodo **concept DOI** (always resolves to latest version). Version-specific DOIs (v3, and v4: 19482383) retained for reproducibility citations. Software DOI (18810298) unchanged. (Correction 2026-08-03: the DOI first used was not the dataset concept DOI; docs now use the correct concept DOI 18901541 — see CHANGELOG.)
 - Stream event-count sync: the security-gym paper draft (`research-assistant/mypapers/security-gym/drafts/v3.md` §5.2) carried stale/rounded per-stream totals that disagreed with DATASET_README.md. Queried the shipped v4 DBs directly to establish ground truth — DATASET_README is canonical. Updated the paper table to match (7d: 4,891,541 / 25,980; 30d: 21,511,208 / 609,520; 90d: 63,212,997 / 549,787; 365d: 257,654,256 / 1,857,178).
 
 ## Dataset Publication Defect — Stale v4 Stream Archives (2026-07-26)
@@ -257,7 +257,7 @@ Companion-paper citation corrected (2026-08-08): the HuggingFace card attributed
 
 ## Dataset Publication Defect — Stale v3 Stream Archives (2026-08-31)
 
-A pre-deletion audit of `data.old/` found that the v3 dataset deposit (Zenodo [10.5281/zenodo.withdrawn-record](https://doi.org/10.5281/zenodo.withdrawn-record)) carries the same defect class as the v4 deposit above, predating it by eighteen days and undocumented until now. The four stream archives were compressed from small morning-of-2026-03-04 compositions (archives written 08:01 to 08:02; decompressed frame sizes 13,819,904 / 281,206,784 / 254,820,352 / 890,892,288 bytes for the 7d, 30d, 90d, and 365d streams) that predate the afternoon recomposition producing the final v3 stream databases (13:51 to 15:05; 105,881,600 / 673,599,488 / 1,385,906,176 / 6,925,238,272 bytes). All six local archives MD5-match the Zenodo record, so the published copies are the stale ones. The two base archives are genuine: `benign_v3.db.zst` decompresses byte-identical to the local `benign_v3.db` (MD5 `db08ea929f3488ed304bb9c930900a48`), and `campaigns_v2.db.zst` is byte-identical to the copy in `data/` that was content-verified during the v4 remediation. The local `exp_7d_brute.db` still matches the MD5 recorded in the v4 staleness report (`3743327301d64f04bbbbe8fd96e392a8`), so the final v3 streams on disk are unchanged since the 2026-07-26 measurements.
+A pre-deletion audit of `data.old/` found that the v3 dataset deposit carries the same defect class as the v4 deposit above, predating it by eighteen days and undocumented until now. The four stream archives were compressed from small morning-of-2026-03-04 compositions (archives written 08:01 to 08:02; decompressed frame sizes 13,819,904 / 281,206,784 / 254,820,352 / 890,892,288 bytes for the 7d, 30d, 90d, and 365d streams) that predate the afternoon recomposition producing the final v3 stream databases (13:51 to 15:05; 105,881,600 / 673,599,488 / 1,385,906,176 / 6,925,238,272 bytes). All six local archives MD5-match the Zenodo record, so the published copies are the stale ones. The two base archives are genuine: `benign_v3.db.zst` decompresses byte-identical to the local `benign_v3.db` (MD5 `db08ea929f3488ed304bb9c930900a48`), and `campaigns_v2.db.zst` is byte-identical to the copy in `data/` that was content-verified during the v4 remediation. The local `exp_7d_brute.db` still matches the MD5 recorded in the v4 staleness report (`3743327301d64f04bbbbe8fd96e392a8`), so the final v3 streams on disk are unchanged since the 2026-07-26 measurements.
 
 Disposition (2026-08-31): the final v3 stream databases, the never-published v1 `campaigns.db`, and the deprecated `exp01_90d.cache_h256.npz` feature cache were the only surviving copies anywhere; they were moved from `data.old/` into `data/` before `data.old/` was deleted. The working-tree deletion of `data/build_benign_report.json`, an artifact of the earlier directory move, was restored from git (byte-identical to the `data.old/` copy). Everything else in `data.old/` was verified replicated (hash-identical in `data/`, recoverable from git history, or MD5-matched against the Zenodo deposit) before deletion. Exposure parallels the v4 case: local results are unaffected, and only downloaders of the v3 deposit's stream archives are affected. v3 is superseded by v4.1; open items are tracked in TODO.md "V3 Deposit Stream-Archive Staleness".
 
