@@ -70,16 +70,16 @@ class TestFileRouting:
         assert _route_file("var/log/auth.log") == "auth_log"
 
     def test_apache_vhost_access(self):
-        assert _route_file("apache2/host1.example.com_access.log") == "web_access"
+        assert _route_file("apache2/web01.intranet.example.com_access.log") == "web_access"
 
     def test_apache_vhost_access_rotated(self):
-        assert _route_file("apache2/host1.example.com_access.log.1") == "web_access"
+        assert _route_file("apache2/web01.intranet.example.com_access.log.1") == "web_access"
 
     def test_apache_vhost_access_gz(self):
         assert _route_file("apache2/mysite.com_access.log.2.gz") == "web_access"
 
     def test_apache_vhost_error(self):
-        assert _route_file("apache2/host1.example.com_error.log") == "web_error"
+        assert _route_file("apache2/web01.intranet.example.com_error.log") == "web_error"
 
     def test_apache_vhost_error_rotated(self):
         assert _route_file("apache2/mysite.com_error.log.3.gz") == "web_error"
