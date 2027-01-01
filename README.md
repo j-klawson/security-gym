@@ -265,6 +265,8 @@ python examples/streaming_demo.py data/exp_7d_brute_v4.db --mode gym
 pip install security-gym
 ```
 
+Versions 0.3.1 to 0.6.1 were removed from PyPI on 2027-01-01, together with the source distribution of 0.6.2. Use 0.6.3 or later; a requirement pinned to a removed version no longer resolves.
+
 Or from source:
 
 ```bash
@@ -283,7 +285,7 @@ pip install -e ".[all]"       # Everything
 
 ## Dataset
 
-The pre-built datasets (SQLite databases with labeled log and eBPF kernel events) are temporarily unavailable. As of 2027-01-01, file access on the [Zenodo](https://doi.org/10.5281/zenodo.18901541) dataset records is restricted, the HuggingFace mirror is private, and the GitHub release that carried the v3 archives has been deleted.
+The pre-built datasets (SQLite databases with labeled log and eBPF kernel events) are temporarily unavailable. As of 2027-01-01, file access on the [Zenodo](https://doi.org/10.5281/zenodo.18901541) dataset records is restricted, the HuggingFace mirror is private, and the GitHub release that carried the v3 archives has been deleted. The software itself remains available: the current release is 0.6.3 on PyPI, archived on Zenodo as [10.5281/zenodo.25867790](https://doi.org/10.5281/zenodo.25867790).
 
 The reason is a privacy defect in every published version. The scrubbing step replaced server identities only (hostnames, domains, and server IP addresses). In v4.0 and v4.1, client IP addresses, login names, and email addresses in the benign logs were not scrubbed, and the v3 stream archives were generated from a superseded source that held server logs from a third-party organization. Earlier statements in this repository and in the dataset documentation that the data were PII-scrubbed or contained no personal data were incorrect. The files remain restricted pending a cleaned release (v4.2); the work items are in `TODO.md`.
 
