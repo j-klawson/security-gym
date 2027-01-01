@@ -54,7 +54,44 @@ Author review track, in order of what gates collection:
 - [ ] OI-INDEX-1 and OI-INDEX-2 (purpose statement; principles P1 to P6). P1 and P5 define the separability check's classes
 - [ ] D20, D13, and the D3 workload sub-item ((a), (c), or (a) with (c)). D20 must precede the first recording; the workload sub-item blocks the start of benign collection
 - [ ] D15, with D13. The register lists it before the campaign plan; it affects how many runs per technique are recorded, not how capture works
-- [ ] Remaining SPEC-ENV and SPEC-BENCH decisions (D4 to D10, D14, D16, D17, D11 `report` sub-item). None changes what is captured: recordings are immutable and consumed by digest (CORPUS-R-101, CORPUS-R-110), so these never force a re-recording
+- [ ] Remaining SPEC-ENV and SPEC-BENCH decisions (D4 to D10, D14, D16, D17, D11 `report` sub-item). None changes what is captured: recordings are immutable and consumed by digest (CORPUS-R-101, CORPUS-R-110), so these never force a re-recording. D4 is the exception on the capture side: the load series must be recorded from the start whatever D4 decides about the observation channel
+
+## Capture Redesign: Standing Target and Generator Host (direction of 2026-12-29, not a register verdict)
+
+The author's direction: Isildur runs for months on the internal network as a standing server with realistic services, a second machine generates all benign and attack traffic against it, and a collector on Isildur records the real logs, kernel telemetry, and system load. Benign and attack patterns stay modifiable, new attacks are scripted and captured as real-world attacks evolve, and each joins a later release. The capture therefore records as much as possible from the start. No telemetry is synthesized. Rationale in ROADMAP.md Phase 14; the gate in the section above still applies.
+
+Requirements stated by the author (2026-12-29):
+
+- [ ] What the agent receives looks exactly like real server logs and real kernel telemetry. SQLite is only the replay store; the live daemon reads log files and eBPF in real time on its host
+- [ ] The target is not tailored to any deployment host. Only the log files and the eBPF data are common to all servers; their contents differ with the services each server runs
+- [ ] Benign data is labeled reliably
+- [ ] CPU, memory, and disk load are captured during benign and attack traffic alike; no recording to date carries them
+- [ ] Isildur runs realistic web services of the kind an internet-facing server runs (for example WordPress)
+
+Capture side (proposed work; code only until the shakedown):
+
+- [ ] Load sampler on the recorder's clock: `/proc/stat` (including steal time), `/proc/meminfo`, `/proc/diskstats`, `/proc/loadavg`, host-wide and per cgroup. Details under "Host Health"
+- [ ] Recorder ships data off the VM continuously, at full rate and without downsampling. The collector today writes one local file that is fetched after it stops (`attacks/collection/ebpf_collector.py:263-293`)
+- [ ] Keep journald as a side record for attribution and remove it from the `syslog` channel (`envs/log_stream_env.py:123`), since a real `/var/log/syslog` holds no journald JSON. Depends on whether the daemon will read journald (author)
+- [ ] Record attribution as facts, not categories: registration identifier, generator class declared at registration, mark lineage (accepted, inherited at fork, none), systemd unit, cgroup. Any class set D20 adopts is then derivable without re-tagging
+- [ ] Fidelity test: tail the log files and collector output during a capture, then confirm that replay delivers the same lines in the same order per source
+
+Target and generator:
+
+- [ ] Move port 80 to the realistic web service. `server/nginx.conf:12-13` proxies every request to the Log4Shell Java application, which needs its own hostname or path. Run the vulnerable services continuously, each with a benign driver (CORPUS-R-082), so that their presence is not a label
+- [ ] Keep Isildur a VM and resize it before the first recording that counts (4,096 MB and 2 vCPUs today, `server/BUILD.md`; 8 GB and 4 vCPUs proposed as a starting point). Pin vCPUs and reserve memory so that other guests do not distort the load series. Frodo's spare capacity is not yet measured
+- [ ] Place the generator on a different physical machine. On the same hypervisor its CPU use coincides with the traffic it sends, so contention in the load series would reveal the label
+- [ ] Isolate the target and generator from the `192.168.2.0/24` bridge, and draw benign, hostile-background, and attack client addresses from one address plan
+- [ ] Generator drivers, each registering its connections (CORPUS-R-030): benign (web, SSH including failed logins by legitimate accounts), hostile background (scanner probes, credential guessing), and the attack modules. Service sets and load levels change on a recorded schedule
+- [ ] New attacks arrive as scenario packages (SPEC-CORPUS 8). First candidate named by the author: a campaign run with ARTEX; its output and how it registers connections are not yet assessed
+
+Decisions for the author:
+
+- [ ] Several target hosts, each built from one definition with a different service set (raised 2026-12-29). Proposed constraints: one host per stream, never merged; every host receives both benign and attack traffic, with some techniques common to all; begin with one host and clone it after the shakedown; hold one host out to test adaptation to an unseen server
+- [ ] Native capture as the headline stream form: attacks run inside the continuous capture and a stream is a contiguous, unmodified window of it. Amends CORPUS-R-100 and CORPUS-R-111. Stream length then equals capture length, so a 365-day stream takes a year
+- [ ] A hostile-background attribution class in D20, with its scoring rule and its exclusion from per-instance metrics
+- [ ] Whether the target runs continuously with attack residue accumulating or is restored between attacks
+- [ ] Which machine is the generator, and which stream lengths are required
 
 ## State Space — Defense-State Observability (2026-08-19, BLOCKS PUBLICATION)
 
@@ -249,6 +286,8 @@ Reported by a course project trained on `exp_30d_heavy_v4` and reproduced exactl
 - [ ] Composer: rewrite the in-line time of every log line from the re-timed `timestamp` column, so that each composed stream reads in chronological order as the logs of one real server would (independently reported by the ECE 5831 term project leakage audit, 2026-12). Cover the BSD syslog header (`auth_log`, `syslog`), Common Log Format (`web_access`), Apache/nginx error (`web_error`), and RFC 3339 (`journal`, RFC 3339 syslog) formats; render all of them in one host timezone, so the `-0500`/`+0000` offset split disappears, and emit a year only where the source format carries one. Acceptance: for every log line in a recomposed stream the parsed in-line time equals the column time to the format's resolution, in-line times are non-decreasing within each source, and no in-line month, year, or offset value occurs in one class only (the CORPUS-R-130 token-content gate above). Add the equality check to `scripts/validate_labels.py`. Applies to any recomposition (D12 sub-item); until one ships, correct `specs/SPEC-ENV.md` Section 4, whose column table says `timestamp` reaches the agent through line text, which is false as built
 - [ ] Corrected capture (D3): the benign workload must produce ordinary failed logins and attacker and benign clients must not be separable by address prefix. Note the tension with CORPUS-R-002 (target never exposed to the internet): benign failed logins must come from workload drivers, not real scanner background
 - [ ] Residual cues after masking (ECE 5831 term project, reproduced 2026-12-08 on all four streams; audit note Section 9). (a) Benign `syslog` in the 30d and 90d streams is 325 lines of a Debian installer log (`debootstrap`, `in-target`, `grub-installer`), whose format has no hostname field, so `isildur` appears in 256/256 attack lines and 0/325 benign ones; the benign syslog channel holds no running-server activity. Fix in the benign build (D3/D12): draw benign `syslog` from a running server's `/var/log/syslog`, exclude `/var/log/installer/`, and confirm the hostname-field rate matches between classes. (b) The `python-requests` user agent appears in 3,645/4,501 attack `web_access` lines and 0/493,735 benign ones (30d). Fix at capture: give `attacks/modules/log4shell.py` a configurable, realistic user-agent pool, and require the corrected capture's benign web workload to include scripted clients. (c) Add both tokens, the hostname field and the user-agent string, to the CORPUS-R-130 token-content gate
+- [ ] Two further cues found 2026-12-29, not yet in the audit note. (a) A benign-only token: `Connection from` occurs in 2,932 of 3,614 benign and 0 of 6,424 malicious `auth_log` lines (30d), 254 of 403 and 0 of 401 (7d), 3,017 of 3,858 and 0 of 6,718 (90d), and 12,455 of 16,025 and 0 of 23,397 (365d). The gate must therefore test tokens exclusive to either class. (b) Process ids follow boot order: in `campaigns_v2.db` the `execve` pid ranges of the ten campaigns are disjoint and increase with capture time (1176 to 1934 on 2026-03-01, 3170 to 3280 on 2026-03-06), so a short attack recording injected into a long background is separable by pid range. Add pid continuity across attack boundaries to the gate
+- [ ] The benign web data still contains probe traffic. Of the 110,182 `web_access` events from 2026 in `benign_v4.db`, 58,037 (52.7%) are 404 responses, and 46,286 of those (42.0% of the 2026 events) match a heuristic list of probe paths (`/admin`, `/config`, `.php`, `.env`, and similar). No composed v4 stream uses the 2026 data, so existing results are unaffected; any reuse of it as benign reference must account for this
 - [ ] Scan `exp_90d_v4.db` and `exp_365d_realistic_v4.db` with the audit's method to confirm the date and address counts (the three residual cues above are already measured on both); the mechanism is composer-wide, but the figures are measured only on the 7-day and 30-day streams
 
 ## Phase 14 — eBPF Benign-Data Validity (BLOCKED, 2026-06-05)
@@ -291,7 +330,7 @@ Collector fixes (defects 4 and 5; independent of the re-collection decision, and
 - [ ] Decide the disposition of the shipped data. The fix applies only to future collections: all six published artifacts carry reversed `connect` addresses, and the discrepancy is now documented in `data/provenance/EBPF_IP_BYTE_ORDER_20260828.md`, `AGENTS.md`, `data/DATASET_README.md`, and the HuggingFace card. The three options remain a reversal pass over the existing DBs, a re-collection, or documentation alone; a reversal pass is mechanical and lossless for `connect` events but cannot recover the missing `accept` addresses (defect 5), so it leaves the corpus partially corrected either way.
 - [ ] Consumers of the published data have no in-band signal. Decide whether this warrants a Zenodo erratum on the 4.1 record (DOI 10.5281/zenodo.21763493) rather than repo-side documentation only, and coordinate with the downstream-consumer audit under "V4 Published-Archive Remediation".
 - [ ] Capture the `accept4` peer address: stash `upeer_sockaddr` at `sys_enter_accept4` in a `BPF_HASH` keyed on `pid_tgid`, read it at `sys_exit_accept4`, emit `src=` on the accept line. Extend `parsers/ebpf.py` to populate `src_ip` from it.
-- [ ] Redeploy the corrected collector to Isildur and the three baseline hosts; bump the ISILDUR_READY snapshot.
+- [ ] Redeploy the corrected collector to Isildur; bump the ISILDUR_READY snapshot. (The three baseline hosts are no longer collected from: D3 retired the three-host merge.)
 - [ ] Decide the remediation path for existing collections: re-collect, or apply a documented byte-reversal pass to `ebpf_network` `connect` addresses in `campaigns_v2.db` and `benign_v4.db`. A reversal pass cannot recover the missing `accept` addresses, so it is a partial fix and must be disclosed as such if the v4 corpus is retained.
 - [ ] Re-check whether any published result or claim depends on `ebpf_network` addresses. The 619 malicious network events are labeled by time window alone, so the labeling is not wrong, but claims about IP-level attribution or blocking efficacy on the network channel are not supported by this data.
 - [ ] Assess dataset blast radius: the v4.1 deposit (DOI 10.5281/zenodo.21763493) ships both defects inside the eBPF events. Decide whether this warrants a dataset erratum or a corrected version, and coordinate with the downstream-consumer audit already open under "V4 Published-Archive Remediation".
@@ -309,9 +348,9 @@ Kernel-label attribution (defect 7; order and acceptance checks in the audit not
 
 Open decisions (deferred until the blocker is cleared):
 
-- [ ] Sequencing: diagnose-first, commit to re-collection now, or both in parallel.
-- [ ] Target host/workload if re-collecting: Isildur plus synthetic realistic workload (preserves auditd ground truth, vuln services, ISILDUR_READY snapshots), a new dedicated realistic target VM, or (rejected) a real production server (PII plus attacking production).
-- [ ] Collection duration and the specific non-stationarity required (diurnal/weekly cycles, Poisson campaign base rate); whether a shorter genuinely-continuous collection plus disclosure suffices.
+- [x] Sequencing: settled by D3 (2026-11-08), re-collect.
+- [x] Target host: Isildur with lab-generated traffic, settled by D3 (2026-11-08, 2026-11-09); the workload composition sub-item remains open, see "Capture Redesign". Options as considered: Isildur plus synthetic realistic workload (preserves auditd ground truth, vuln services, ISILDUR_READY snapshots), a new dedicated realistic target VM, or (rejected) a real production server (PII plus attacking production).
+- [ ] Collection duration (the direction of 2026-12-29 is a run of months) and the specific non-stationarity required (diurnal/weekly cycles, Poisson campaign base rate); whether a shorter genuinely-continuous collection plus disclosure suffices.
 - [ ] Paper/dataset blast radius: whether this supersedes the v4 streams and Zenodo version (now v4.1, DOI 10.5281/zenodo.21763493). The NeurIPS submission that previously set this deadline was withdrawn; the companion paper is now the non-archival RLC 2026 workshop paper, so no proceedings deadline gates this work. Any future archival submission would re-impose one.
 
 ## Block recovery — `block_visibility` + `block_ttl` ✅ (v0.5.0, 2026-06-06)
