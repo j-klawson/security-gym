@@ -31,6 +31,8 @@ The first two affect every reward-based number produced by 0.6.x, including the 
 
 Docstrings, README, CLAUDE.md, and ROADMAP.md now state that `defense_state_obs` and target selection are on by default (they have been since 0.6.0).
 
+The planning documents were condensed on 2027-01-01. TODO.md holds open items only, ROADMAP.md summarizes completed phases and past incidents and carries no checklists, and AGENTS.md gathers the working rules in one section. The full earlier text of the three files is at commit `1439cba`.
+
 ## 0.6.0
 
 ### Added a state space: the `defense_state` observation channel
