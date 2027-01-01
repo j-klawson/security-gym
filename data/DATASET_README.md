@@ -2,6 +2,8 @@
 
 Ground-truth-labeled Linux server log and eBPF kernel event streams for cybersecurity continual learning research. Designed for use with the [security-gym](https://github.com/j-klawson/security-gym) Gymnasium environment.
 
+> **Availability and privacy notice (2027-01-01).** The files described in this document are not publicly downloadable. File access on the Zenodo dataset records is restricted and the HuggingFace mirror is private, pending a cleaned release (v4.2). Versions 4.0 and 4.1 contain personal data that was not scrubbed: client IP addresses, login names, and email addresses in the benign logs. The scrubbing step replaced server identities only (hostnames, domains, and server IP addresses). Statements in earlier copies of this document that the data were PII-scrubbed were incorrect. This repository copy is newer than the copy inside the version 4.1 deposit.
+
 ## Overview
 
 These datasets contain real benign server traffic mixed with scripted attack campaigns executed against a purpose-built vulnerable Linux server. All events are stored in SQLite databases with WAL mode, sorted by timestamp, and labeled with ground truth (benign/malicious, attack type, campaign ID, MITRE ATT&CK stage).
@@ -14,7 +16,7 @@ All files are compressed with [Zstandard](https://facebook.github.io/zstd/). Dec
 
 | File | Compressed | Decompressed | Events | Description |
 |------|-----------|-------------|--------|-------------|
-| `benign_v4.db.zst` | 434 MB | 5.8 GB | 11,159,241 | Real benign server traffic (auth.log, syslog, nginx) + 3.24M eBPF kernel events from 3 servers. PII-scrubbed: server hostnames and IPs normalized to a single target host. |
+| `benign_v4.db.zst` | 434 MB | 5.8 GB | 11,159,241 | Real benign server traffic (auth.log, syslog, nginx) + 3.24M eBPF kernel events from 3 servers. Server hostnames and server IPs normalized to a single target host. Not scrubbed: client IP addresses, login names, and email addresses (see the notice above). |
 | `campaigns_v2.db.zst` | 4.2 MB | 41 MB | 60,468 | 10 campaign runs from 9 configurations, across 5 attack types, with log + eBPF kernel events. 30,436 events labeled malicious; see [Campaigns](#campaigns). |
 
 ### Pre-Composed Experiment Streams
@@ -158,9 +160,9 @@ Real server logs are filtered to remove attack traffic before inclusion as benig
 
 Syslog and eBPF process/file events pass through unfiltered — they contain no attacker-identifiable content in benign baseline collections.
 
-### PII scrubbing
+### Scrubbing (server identity only)
 
-All benign data is scrubbed before release: server hostnames, domain names, and IP addresses are normalized to a single target host (`isildur` / `192.168.2.201`) so all benign and attack data appears to originate from one server. Scrubbing is case-insensitive and applied across all event sources.
+Scrubbing in version 4.1 and earlier covers server identity only: server hostnames, domain names, and server IP addresses are normalized to a single target host (`isildur` / `192.168.2.201`) so all benign and attack data appears to originate from one server. Replacement is case-insensitive and applied across all event sources. It does not cover the parties who connected to the servers: client IP addresses, login names, and email addresses in the benign logs were not scrubbed, and remain in the log text and in the columns derived from it (including `src_ip` and `username`). The data therefore contain personal data and must not be redistributed.
 
 ### Validation
 
@@ -207,16 +209,16 @@ Per-artifact affected-event counts and the full root-cause analysis are in the r
 
 ## Data Provenance
 
-- **Benign traffic**: Collected from 4 personal Linux servers (can, dallas, isildur, sak) running standard services (SSH, nginx, syslog). 7,915,858 log events. Hostnames, domains, and server IPs scrubbed to a single normalized target.
+- **Benign traffic**: Collected from 4 personal Linux servers (can, dallas, isildur, sak) running standard services (SSH, nginx, syslog). 7,915,858 log events. Hostnames, domains, and server IPs scrubbed to a single normalized target. Not scrubbed: client IP addresses, login names, and email addresses.
 - **Benign eBPF**: 24-hour baseline collections from 3 Debian 13 servers (frodo: 2,355,832 events; 9600baud: 785,473; hopper: 102,078). 3,243,383 total kernel events.
 - **Attack traffic**: 10 scripted campaigns executed against a purpose-built Debian 11 VM (Isildur) with intentionally vulnerable services (OpenSSH, Log4Shell via Docker, Redis CVE-2022-0543). 60,468 events (30,436 malicious) labeled via time-window + source-IP matching.
 - **eBPF kernel events**: Collected via BCC tracepoints (`sys_enter_execve`, `sched_process_exit`, `sys_enter_connect`, `sys_enter_accept4`, `sys_enter_openat`, `sys_enter_unlinkat`) on the target VM during both benign baseline collection and attack campaigns.
 
 ## Citation
 
-The dataset has a Zenodo **concept DOI** ([10.5281/zenodo.18901541](https://doi.org/10.5281/zenodo.18901541)) that always resolves to the latest version, and a per-version DOI for reproducibility (v4.1: [10.5281/zenodo.21763493](https://doi.org/10.5281/zenodo.21763493)). Cite the version-specific DOI in papers.
+The dataset has a Zenodo **concept DOI** ([10.5281/zenodo.18901541](https://doi.org/10.5281/zenodo.18901541)) that always resolves to the latest version, and a per-version DOI for reproducibility (v4.1: [10.5281/zenodo.21763493](https://doi.org/10.5281/zenodo.21763493)). Cite the version-specific DOI in papers. As of 2027-01-01 the records remain citable, but file access on them is restricted.
 
-A HuggingFace mirror of the three smaller composed streams (7d, 30d, 90d, totaling 2.8 GB compressed) is available at [huggingface.co/datasets/j-klawson/security-gym-v4](https://huggingface.co/datasets/j-klawson/security-gym-v4) for low-friction reviewer access. The 365-day stream and the underlying base databases (`benign_v4`, `campaigns_v2`) live on Zenodo only due to size. A Croissant (MLCommons 1.0) metadata file with Responsible AI fields lives both at `data/croissant.json` in this repository and at the root of the HuggingFace dataset.
+A HuggingFace mirror of the three smaller composed streams (7d, 30d, 90d, totaling 2.8 GB compressed) was hosted at [huggingface.co/datasets/j-klawson/security-gym-v4](https://huggingface.co/datasets/j-klawson/security-gym-v4) for low-friction reviewer access; the mirror has been private since 2027-01-01. The 365-day stream and the underlying base databases (`benign_v4`, `campaigns_v2`) live on Zenodo only due to size. A Croissant (MLCommons 1.0) metadata file with Responsible AI fields lives both at `data/croissant.json` in this repository and at the root of the HuggingFace dataset.
 
 ```bibtex
 @dataset{lawson_security_gym_dataset_2026,

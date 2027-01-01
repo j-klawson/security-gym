@@ -2,18 +2,25 @@
 """Build a reproducible benign dataset from server log tarballs.
 
 Produces a clean EventStore database from raw log archives with malicious
-traffic filtered out and PII scrubbed. Designed for building benign baseline
-datasets for security-gym experiment composition.
+traffic filtered out and configured identity strings replaced. Designed for
+building benign baseline datasets for security-gym experiment composition.
+
+Limitation: scrubbing is literal string replacement driven by the scrub
+configuration (server hostnames, domains, and server IP addresses). It does not
+detect or remove client IP addresses, login names, or email addresses, and the
+"PII absence" verification checks only the configured ``verify_patterns``. A
+passing build is therefore not evidence that the output is free of personal
+data; do not publish an output database without a separate scan of all columns.
 
 Pipeline stages:
   0. Prep     — Record git SHA, create fresh DB
   1. Extract  — Untar each source to temp dirs, inventory files
   2. Parse    — Route files to parsers (reuse ParserRegistry)
   3. Filter   — Remove malicious traffic (MaliciousFilter)
-  4. Scrub    — Replace PII (PIIScrubber)
+  4. Scrub    — Replace configured identity strings (PIIScrubber)
   5. Insert   — Batch insert into output DB (is_malicious=0)
   6. eBPF     — Carry over eBPF events from prior DB (if available)
-  7. Verify   — Automated PII/attack/sanity checks
+  7. Verify   — Automated checks (configured-pattern absence, attack, sanity)
   8. Report   — Write build report JSON
 
 Supported log formats (auto-detected from file paths in tarballs):
