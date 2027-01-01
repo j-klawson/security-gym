@@ -1,4 +1,13 @@
-"""Download security-gym datasets from GitHub Releases."""
+"""Download security-gym datasets.
+
+The datasets are temporarily unavailable (2027-01-01): public access to every
+published version was restricted because the data contain personal data that
+was not scrubbed, and the GitHub release this module fetched from no longer
+carries any data. Until a cleaned release exists and a download channel is
+chosen (decision D14, open), every command prints a notice and exits non-zero.
+The GitHub Releases retrieval code below is retained unchanged pending D14 and
+is not reachable while ``DATASETS_AVAILABLE`` is False.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +21,23 @@ from pathlib import Path
 GITHUB_REPO = "j-klawson/security-gym"
 GITHUB_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases"
 DEFAULT_DATA_DIR = Path("data")
+
+DATASETS_AVAILABLE = False
+UNAVAILABLE_MESSAGE = (
+    "security-gym: the datasets are temporarily unavailable.\n"
+    "Public access to all published dataset versions was restricted on 2027-01-01 "
+    "because they contain personal data that was not scrubbed. "
+    "Nothing was downloaded.\n"
+    "A cleaned release is planned; see the Dataset section of "
+    f"https://github.com/{GITHUB_REPO}#dataset for the current status."
+)
+
+
+def _require_available() -> None:
+    """Exit with a non-zero status and a notice while the datasets are withdrawn."""
+    if not DATASETS_AVAILABLE:
+        print(UNAVAILABLE_MESSAGE, file=sys.stderr)
+        sys.exit(1)
 
 
 def _safe_urlopen(req: urllib.request.Request | str, **kwargs):  # noqa: ANN003
@@ -59,6 +85,7 @@ def _download_file(url: str, dest: Path, name: str) -> None:
 
 def list_datasets() -> None:
     """List available datasets from GitHub Releases."""
+    _require_available()
     try:
         releases = _get_releases()
     except urllib.error.URLError as e:
@@ -83,6 +110,7 @@ def list_datasets() -> None:
 
 def download(tag: str | None = None, data_dir: Path = DEFAULT_DATA_DIR) -> None:
     """Download dataset files from a GitHub Release."""
+    _require_available()
     try:
         releases = _get_releases()
     except urllib.error.URLError as e:
@@ -131,7 +159,10 @@ def download(tag: str | None = None, data_dir: Path = DEFAULT_DATA_DIR) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="security-gym-download",
-        description="Download security-gym datasets from GitHub Releases.",
+        description=(
+            "Download security-gym datasets "
+            "(temporarily unavailable; every command exits non-zero)."
+        ),
     )
     sub = parser.add_subparsers(dest="command")
 

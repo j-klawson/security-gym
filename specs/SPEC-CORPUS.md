@@ -375,8 +375,8 @@ no semantic or separability check.
   `.verified` sidecar, and is HTTPS-only. Manifest entries are written by a
   publication script from the live artifacts (compress, hash, count), never by
   hand. Tests cover digest mismatch, event-count mismatch, replacement of a stale
-  existing file, and manifest round-trip. Conformance: not met; `src/security_gym/scripts/download.py:13`,
-  `:104-121` points at GitHub Releases and verifies nothing, while canonical
+  existing file, and manifest round-trip. Conformance: not met; `src/security_gym/scripts/download.py:22`,
+  `:132-149` points at GitHub Releases and verifies nothing, while canonical
   artifacts are Zenodo and HuggingFace `.db.zst` files, and `croissant.json`
   checksums are unused.
 - **CORPUS-R-142** (MUST). Every released version states in-band which known

@@ -9,7 +9,9 @@ related: [D3, D15]
 
 ## Context
 
-The downloader (`src/security_gym/scripts/download.py:13`, `:104-121`) points at GitHub Releases and verifies nothing, while the canonical artifacts are the Zenodo and HuggingFace `.db.zst` archives. `croissant.json` carries real checksums for all six entries since 2026-07-26 but nothing consumes them. The composer records input database paths but no digests, version, or commit (`data/composer.py:708-716`). This is the process hole behind both stale-archive incidents (`data/provenance/V4_ARCHIVE_STALENESS_20260726.md`, `V3_ARCHIVE_STALENESS_20260831.md`).
+The downloader (`src/security_gym/scripts/download.py:22`, `:132-149`) points at GitHub Releases and verifies nothing, while the canonical artifacts are the Zenodo and HuggingFace `.db.zst` archives. `croissant.json` carries real checksums for all six entries since 2026-07-26 but nothing consumes them. The composer records input database paths but no digests, version, or commit (`data/composer.py:708-716`). This is the process hole behind both stale-archive incidents (`data/provenance/V4_ARCHIVE_STALENESS_20260726.md`, `V3_ARCHIVE_STALENESS_20260831.md`).
+
+Note (2027-01-01): the GitHub release that carried dataset archives has been deleted, and file access on the Zenodo and HuggingFace copies is restricted, following the discovery of personal data in the published datasets. `download.py` now prints an unavailability notice and exits non-zero (`DATASETS_AVAILABLE`, `_require_available`); its GitHub Releases retrieval code is retained unchanged, so that no channel is chosen or retired ahead of this decision. The decision remains open.
 
 ## Options
 

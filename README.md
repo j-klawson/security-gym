@@ -5,7 +5,6 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-%E2%89%A51.0.0-blue)](https://gymnasium.farama.org/)
 [![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18901541.svg)](https://doi.org/10.5281/zenodo.18901541)
-[![HF Dataset](https://img.shields.io/badge/%F0%9F%A4%97-Dataset-blue)](https://huggingface.co/datasets/j-klawson/security-gym-v4)
 
 Gymnasium-compatible replay environment for security defense research. Labeled log and kernel event streams recorded from a live vulnerable host are replayed without episode boundaries. The agent observes raw text (like `tail -N` on log files and kernel event channels) and takes defensive actions (block, throttle, alert, isolate) that causally suppress future observations.
 
@@ -17,7 +16,7 @@ Built for the [Alberta Plan](https://arxiv.org/abs/2208.11173) vision of long-li
 
 *The continual-RL interaction loop. Telemetry sources (system logs and eBPF kernel events) are encoded as a Dict observation under one of two registered modes (Text or Hybrid). A streaming continual learner (no replay buffer; predict-then-update) emits a Dict action pairing a discrete defensive response with a continuous risk score, which updates a shared defense state (blocklist, throttle list, isolation mode). The dashed feedback edge captures the central difficulty of the domain: defensive actions causally suppress future observations on a continuous, non-episodic stream (`terminated = False`). The vector source is at [`figures/env-schematic.tex`](https://github.com/j-klawson/security-gym/blob/main/figures/env-schematic.tex).*
 
-**Dataset access** — The v4 dataset is mirrored on HuggingFace ([`j-klawson/security-gym-v4`](https://huggingface.co/datasets/j-klawson/security-gym-v4), 2.8 GB compressed, 7d/30d/90d streams) and on Zenodo ([10.5281/zenodo.18901541](https://doi.org/10.5281/zenodo.18901541), 11.3 GB compressed, full release including the 365-day stream). MLCommons Croissant 1.0 metadata with Responsible AI fields ships at `data/croissant.json`.
+**Dataset access (temporarily unavailable)**: as of 2027-01-01 no published version of the dataset is publicly downloadable. The published versions (v3, v4.0, and v4.1) were found to contain personal data. In v4.0 and v4.1 the scrubbing step replaced server identities only (hostnames, domains, and server IP addresses); client IP addresses, login names, and email addresses in the benign logs were not scrubbed. File access on the Zenodo dataset records ([10.5281/zenodo.18901541](https://doi.org/10.5281/zenodo.18901541)) is restricted and the HuggingFace mirror is private, pending a cleaned release (v4.2). The MLCommons Croissant 1.0 metadata at `data/croissant.json` describes the withdrawn v4.1 files. See [Dataset](#dataset).
 
 ## Specification
 
@@ -284,21 +283,20 @@ pip install -e ".[all]"       # Everything
 
 ## Dataset
 
-Pre-built datasets (SQLite databases with labeled log and eBPF kernel events) are available from [Zenodo](https://doi.org/10.5281/zenodo.18901541) and [GitHub Releases](https://github.com/j-klawson/security-gym/releases).
+The pre-built datasets (SQLite databases with labeled log and eBPF kernel events) are temporarily unavailable. As of 2027-01-01, file access on the [Zenodo](https://doi.org/10.5281/zenodo.18901541) dataset records is restricted, the HuggingFace mirror is private, and the GitHub release that carried the v3 archives has been deleted.
 
-The v4 dataset includes 11.2M benign events (7.9M logs + 3.24M eBPF from 3 servers) and 60K attack events across 5 attack types. Pre-composed experiment streams range from 4.9M events (7-day) to 257.7M events (365-day).
+The reason is a privacy defect in every published version. The scrubbing step replaced server identities only (hostnames, domains, and server IP addresses). In v4.0 and v4.1, client IP addresses, login names, and email addresses in the benign logs were not scrubbed, and the v3 stream archives were generated from a superseded source that held server logs from a third-party organization. Earlier statements in this repository and in the dataset documentation that the data were PII-scrubbed or contained no personal data were incorrect. The files remain restricted pending a cleaned release (v4.2); the work items are in `TODO.md`.
 
-Download the latest dataset:
+The v4 dataset comprises 11.2M benign events (7.9M logs + 3.24M eBPF from 3 servers) and 60K attack events across 5 attack types. Pre-composed experiment streams range from 4.9M events (7-day) to 257.7M events (365-day).
+
+The download command is disabled while the datasets are unavailable. It prints a notice and exits with a non-zero status:
 
 ```bash
-# Via CLI (after pip install)
-security-gym download
-
-# Or list available releases first
-security-gym list
+security-gym download   # exits 1: datasets temporarily unavailable
+security-gym list       # exits 1: datasets temporarily unavailable
 ```
 
-Or download from [Zenodo](https://doi.org/10.5281/zenodo.18901541) and decompress with `zstd -d <file>.zst` into `data/`.
+The environment can still be exercised without a dataset (`python scripts/gym_usage_demo.py --synthetic`), and streams can be composed from locally collected logs (see [Generating Data](#generating-data) and `scripts/build_benign.py`). The download channel for the cleaned release has not been chosen (decision D14 in [`specs/decisions/`](specs/decisions/README.md)).
 
 ## Quick Start
 
