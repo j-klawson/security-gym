@@ -46,6 +46,23 @@ __root__ = "security_gym.envs:register_envs"
 [tool.hatch.build.targets.wheel]
 packages = ["src/security_gym"]
 
+[tool.hatch.build.targets.sdist]
+# Explicit allowlist. By default hatchling ships every file that is not
+# git-ignored, which placed scripts/, attacks/, and the planning documents in
+# every source distribution. The sdist carries only what is needed to build the
+# package and run tests/: two tests import a module from scripts/ and server/,
+# so those two files are listed individually. A new file elsewhere in the
+# repository does not ship unless it is added here deliberately.
+only-include = [
+    "src/security_gym",
+    "tests",
+    "scripts/build_benign.py",
+    "server/ebpf_collector.py",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
