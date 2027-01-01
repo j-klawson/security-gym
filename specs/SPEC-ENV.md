@@ -4,7 +4,7 @@ title: security-gym environment contract
 version: 0.1-draft
 status: draft
 date: 2026-11-09
-verified_against: a70aeda (package 0.6.2; environment code unchanged since d5519e2, 0.6.0)
+verified_against: a70aeda (package 0.6.2; environment code unchanged since f772d6f, 0.6.0)
 scope:
   - src/security_gym/envs/
   - src/security_gym/adapters/

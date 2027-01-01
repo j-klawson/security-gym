@@ -57,7 +57,7 @@ Every text channel joins its ring buffer with `"\n"`, but the declared charset w
 
 ### Regenerated the baseline table
 
-The README baselines were generated while `include_risk_reward` still defaulted to `True` and were not regenerated when commit `a5ceae9` flipped that default off, so the mean-reward column described a reward function the environment no longer computed. The published pass-only figure of -0.073 is reproduced exactly (-0.0733) by adding the dormant risk-MSE term back to the current -0.0120. The table now reports the 0.6.0 defaults. Detection metrics were unaffected, since they never depended on the reward.
+The README baselines were generated while `include_risk_reward` still defaulted to `True` and were not regenerated when commit `8725f22` flipped that default off, so the mean-reward column described a reward function the environment no longer computed. The published pass-only figure of -0.073 is reproduced exactly (-0.0733) by adding the dormant risk-MSE term back to the current -0.0120. The table now reports the 0.6.0 defaults. Detection metrics were unaffected, since they never depended on the reward.
 
 ### Note on the published contract
 

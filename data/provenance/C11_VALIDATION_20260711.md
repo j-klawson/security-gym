@@ -29,8 +29,8 @@ Set B (RLC camera-ready `rlc/main.tex` Table 1, `\label{tab:baselines}`; also `d
 |---|----------|----------|------|----------|
 | E1 | Recovered stdout of a full-stream benchmark run | `~/repos/research/rlsecd/logs/hopper/benchmark_ruleagents_v4_30d.log` (moved from `logs/` in rlsecd's 2026-08-31 machine-split reorganization, commit `d0cb965`; mtime 2026-05-28 12:00:47 EDT; SHA256 `6766545e...40a9a62`); verbatim copy committed as `rlsecd-log-20260528_benchmark_30d_v4_fullstream.txt` in this directory | 2026-05-28 | Set B |
 | E2 | Bytecode cache write for `examples/` agent modules | `examples/__pycache__/{keyword,random,threshold}_agent.cpython-313.pyc`, all mtime 2026-05-28 08:27:55 EDT | 2026-05-28 | Set B run start time |
-| E3 | security-gym commit `f4ba8c0` "docs: fill in real baseline metrics from v4 benchmark runs"; message states "30d heavy stream (1M steps, all 5 attack types)" and lists the pass-only, random, and threshold(5) values of Set A verbatim | this repository | 2026-04-02 08:14 EDT | Set A |
-| E4 | security-gym commit `84cc3a6` "feat: add multi-channel keyword heuristic agent baseline"; message states "Results on exp_30d_heavy_v4.db (1M steps): precision=0.987, recall=0.013, F1=0.025" | this repository | 2026-04-03 08:58 EDT | Set A |
+| E3 | security-gym commit `a7d2cb9` "docs: fill in real baseline metrics from v4 benchmark runs"; message states "30d heavy stream (1M steps, all 5 attack types)" and lists the pass-only, random, and threshold(5) values of Set A verbatim | this repository | 2026-04-02 08:14 EDT | Set A |
+| E4 | security-gym commit `18285ba` "feat: add multi-channel keyword heuristic agent baseline"; message states "Results on exp_30d_heavy_v4.db (1M steps): precision=0.987, recall=0.013, F1=0.025" | this repository | 2026-04-03 08:58 EDT | Set A |
 | E5 | research-assistant commit `5a46cd1` adds `drafts/v2.md` captioned "the `exp_30d_heavy_v4` stream (21.5M events, 1M steps sampled)"; drafts v3 through v6 retain this caption | `../research-assistant` | 2026-04-10 | Set A caption history |
 | E6 | research-assistant commit `259bd9c` (v7 draft) re-captions the same numbers as "the `exp_30d_heavy.db` v3 stream (~1M session-level events after filtering to SSH-session-relevant activity)" while noting "v4 reruns under the §6.1 canonical protocol are in progress" | `../research-assistant` | 2026-05-04 | Set A mis-caption |
 | E7 | research-assistant commits `b5746e8` (v8 draft, 20:04) and `b8df92f` (RLC submission, 20:29) introduce Set B captioned as the full v4 stream | `../research-assistant` | 2026-05-28 | Set B first publication |
@@ -150,7 +150,7 @@ for completeness, not as an error.
 The two sets therefore reflect two genuine runs of the same script on the same
 database at different step counts and different code states (the April runs
 predate the 0.4.x environment renames; the May run used security-gym 0.4.3 era
-code and the post-`84cc3a6` single-threshold benchmark script). The identical
+code and the post-`18285ba` single-threshold benchmark script). The identical
 random recall (0.665) across both sets is a coincidence of rounding: the
 recovered full-stream value is 0.6652, and the 1M-step value rounded to the
 same three decimals.

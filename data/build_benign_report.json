@@ -1,6 +1,6 @@
 {
   "build_date": "2026-03-22T13:04:51.901169+00:00",
-  "git_sha": "6984ac32f6fda318b0b5b98d5eb96e17c7e63ead",
+  "git_sha": "a904831b5cc0298405283c6f0c22b25da6f0abd2",
   "base_db": "data/benign_v3.db",
   "sources": [
     {
